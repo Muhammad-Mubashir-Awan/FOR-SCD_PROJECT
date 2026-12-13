@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "codelens-lite"
+version = "1.0.0"
+description = "GitHub repository analyzer and refactoring advisor for Python code"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest", "pytest-cov", "pylint", "black"]
+
+[project.scripts]
+codelens = "codelens.cli.main:main"
+
+[tool.setuptools.packages.find]
+include = ["codelens*"]
+
+[tool.black]
+line-length = 88
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.pylint.main]
+ignore = ["tests"]
+
+[tool.pylint.format]
+max-line-length = 88
+
+[tool.pylint.design]
+max-args = 7
+max-locals = 20
+
+[tool.pylint."messages control"]
+# Small strategy/visitor classes legitimately have one public method.
+disable = ["too-few-public-methods", "too-many-instance-attributes", "too-many-positional-arguments", "invalid-name", "missing-function-docstring"]

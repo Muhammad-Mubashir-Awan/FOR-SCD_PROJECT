@@ -1,0 +1,28 @@
+@startuml
+skinparam shadowing false
+concise "Git ops" as G
+concise "Parser" as P
+concise "Analyzer" as A
+concise "UML generator" as U
+concise "Report" as R
+@0
+G is "clone xxh/xxh"
+P is {-}
+A is {-}
+U is {-}
+R is {-}
+@910
+G is {-}
+P is "parse 4 files"
+@952
+P is {-}
+A is "metrics + smells"
+@954
+A is {-}
+U is "render class + package PNG"
+@2973
+U is {-}
+R is "write 3 files"
+@2975
+R is {-}
+@enduml

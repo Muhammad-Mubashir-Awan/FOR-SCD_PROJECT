@@ -1,0 +1,28 @@
+@startuml
+skinparam shadowing false
+skinparam packageStyle rectangle
+package "Presentation layer" {
+  package "cli" as cli
+}
+package "Service layer" {
+  package "report" as report
+  package "uml" as uml
+  package "refactor" as refactor
+  package "analyzer" as analyzer
+}
+package "Data / infrastructure layer" {
+  package "parser" as parser
+  package "git_ops" as git_ops
+}
+cli ..> report
+cli ..> uml
+cli ..> refactor
+cli ..> analyzer
+cli ..> parser
+cli ..> git_ops
+report ..> analyzer
+refactor ..> analyzer
+refactor ..> parser
+analyzer ..> parser
+uml ..> parser
+@enduml

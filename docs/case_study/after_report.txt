@@ -1,0 +1,43 @@
+CodeLens Lite report: xxh
+==================================================
+
+METRICS
+  Lines of code        1121
+  Modules              4
+  Classes              1
+  Methods              47
+  Average complexity   7.7
+  Max complexity       167
+  Average coupling     6.25
+
+SMELLS (13 found, top 15 by impact)
+  [Long Method] xxh_xxh.xxh.xxh.main (xxh_xxh/xxh.py:565) - 548 lines (limit 30)
+      -> Extract Method (impact 18.27)
+  [Long Method] xxh_xxh.xxh.xxh.main (xxh_xxh/xxh.py:565) - complexity 167 (limit 10)
+      -> Extract Method (impact 16.7)
+  [God Class] xxh_xxh.xxh.xxh (xxh_xxh/xxh.py:14) - 1161 lines (limit 400)
+      -> Extract Class / Move Method (impact 4.35)
+  [Long Method] xxh_xxh.xxh.xxh.pssh (xxh_xxh/xxh.py:98) - 107 lines (limit 30)
+      -> Extract Method (impact 3.57)
+  [Long Method] xxh_xxh.xxh.xxh.get_host_info (xxh_xxh/xxh.py:267) - 102 lines (limit 30)
+      -> Extract Method (impact 3.4)
+  [God Class] xxh_xxh.xxh.xxh (xxh_xxh/xxh.py:14) - 32 methods (limit 15)
+      -> Extract Class / Move Method (impact 3.19)
+  [Long Method] xxh_xxh.xxh.xxh.get_host_info (xxh_xxh/xxh.py:267) - complexity 27 (limit 10)
+      -> Extract Method (impact 2.7)
+  [Long Method] xxh_xxh.xxh.xxh.packages_install (xxh_xxh/xxh.py:454) - complexity 25 (limit 10)
+      -> Extract Method (impact 2.5)
+  [Long Method] xxh_xxh.xxh.xxh.packages_install (xxh_xxh/xxh.py:454) - 70 lines (limit 30)
+      -> Extract Method (impact 2.33)
+  [Long Method] xxh_xxh.xxh.xxh.pssh (xxh_xxh/xxh.py:98) - complexity 22 (limit 10)
+      -> Extract Method (impact 2.2)
+  [High Coupling] xxh_xxh.xxh (xxh_xxh/xxh.py:1) - imports 14 modules (limit 8)
+      -> Introduce Facade / Move Method (impact 2.1)
+  [Long Method] xxh_xxh.xxh.xxh.build_argument_parser (xxh_xxh/xxh.py:1120) - 55 lines (limit 30)
+      -> Extract Method (impact 1.83)
+  [Long Method] xxh_xxh.xxh.xxh.__init__ (xxh_xxh/xxh.py:15) - 33 lines (limit 30)
+      -> Extract Method (impact 1.1)
+
+DIAGRAM FILES
+  /home/claude/case_study/after/class_diagram.puml
+  /home/claude/case_study/after/package_diagram.puml

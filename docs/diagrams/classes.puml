@@ -1,0 +1,114 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide empty members
+package parser {
+  class ModelVisitor {
+    +visit_project()
+    +visit_module()
+    +visit_class()
+    +visit_method()
+  }
+  abstract class CodeParser {
+    +parse_project(root)
+  }
+  class PythonParser {
+    +parse_file()
+    +parse_source()
+  }
+  class ParserFactory {
+    +create(language)
+    +register()
+  }
+  class ProjectModel {
+    +modules
+    +skipped
+    +dependencies()
+    +accept(visitor)
+  }
+  class ModuleInfo {
+    +name
+    +loc
+    +imports
+  }
+  class ClassInfo {
+    +name
+    +bases
+  }
+  class MethodInfo {
+    +name
+    +complexity
+    +lines
+  }
+  class AttributeInfo {
+    +name
+    +type_name
+  }
+}
+package analyzer {
+  class MetricsVisitor {
+    +result
+  }
+  class SmellDetector {
+    +register(rule)
+    +detect(project)
+  }
+  abstract class SmellRule {
+    +check(project)
+  }
+  class LongMethodRule
+  class GodClassRule
+  class HighCouplingRule
+  class DuplicateCodeRule
+  class Thresholds
+}
+package refactor {
+  abstract class RefactoringCommand {
+    +plan()
+    +execute()
+    +undo()
+  }
+  class RenameRefactoring
+  class ExtractMethodRefactoring
+  class Refactorer {
+    +run(command)
+    +undo_last()
+  }
+}
+package uml {
+  class ClassDiagramWriter {
+    +render()
+  }
+  class DiagramGenerator {
+    +write_all()
+  }
+}
+package cli {
+  class AnalysisJob {
+    +state
+    +run()
+  }
+}
+CodeParser <|-- PythonParser
+ParserFactory ..> CodeParser : creates
+ProjectModel *-- ModuleInfo
+ModuleInfo *-- ClassInfo
+ClassInfo *-- MethodInfo
+ClassInfo *-- AttributeInfo
+ModelVisitor <|.. MetricsVisitor
+ModelVisitor <|.. ClassDiagramWriter
+SmellRule <|-- LongMethodRule
+SmellRule <|-- GodClassRule
+SmellRule <|-- HighCouplingRule
+SmellRule <|-- DuplicateCodeRule
+SmellDetector o-- SmellRule
+SmellRule --> Thresholds
+RefactoringCommand <|-- RenameRefactoring
+RefactoringCommand <|-- ExtractMethodRefactoring
+Refactorer o-- RefactoringCommand
+DiagramGenerator --> ClassDiagramWriter
+AnalysisJob --> ParserFactory
+AnalysisJob --> SmellDetector
+AnalysisJob --> DiagramGenerator
+@enduml

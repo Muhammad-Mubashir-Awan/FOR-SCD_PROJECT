@@ -1,0 +1,47 @@
+CodeLens Lite report: xxh
+==================================================
+
+METRICS
+  Lines of code        1123
+  Modules              4
+  Classes              1
+  Methods              44
+  Average complexity   8.32
+  Max complexity       169
+  Average coupling     6.25
+
+SMELLS (15 found, top 15 by impact)
+  [Long Method] xxh_xxh.xxh.xxh.main (xxh_xxh/xxh.py:565) - 626 lines (limit 30)
+      -> Extract Method (impact 20.87)
+  [Long Method] xxh_xxh.xxh.xxh.main (xxh_xxh/xxh.py:565) - complexity 169 (limit 10)
+      -> Extract Method (impact 16.9)
+  [God Class] xxh_xxh.xxh.xxh (xxh_xxh/xxh.py:14) - 1177 lines (limit 400)
+      -> Extract Class / Move Method (impact 4.41)
+  [Long Method] xxh_xxh.xxh.xxh.pssh (xxh_xxh/xxh.py:98) - 107 lines (limit 30)
+      -> Extract Method (impact 3.57)
+  [Long Method] xxh_xxh.xxh.xxh.get_host_info (xxh_xxh/xxh.py:267) - 102 lines (limit 30)
+      -> Extract Method (impact 3.4)
+  [Duplicate Code] xxh_xxh.xxh:1173 (xxh_xxh/xxh.py:1173) - 12 duplicated lines, also at xxh_xxh.xxh:942
+      -> Extract Method (impact 3.12)
+  [Duplicate Code] xxh_xxh.xxh:942 (xxh_xxh/xxh.py:942) - 12 duplicated lines, also at xxh_xxh.xxh:1173
+      -> Extract Method (impact 3.12)
+  [God Class] xxh_xxh.xxh.xxh (xxh_xxh/xxh.py:14) - 30 methods (limit 15)
+      -> Extract Class / Move Method (impact 3.0)
+  [Long Method] xxh_xxh.xxh.xxh.get_host_info (xxh_xxh/xxh.py:267) - complexity 27 (limit 10)
+      -> Extract Method (impact 2.7)
+  [Long Method] xxh_xxh.xxh.xxh.packages_install (xxh_xxh/xxh.py:454) - complexity 25 (limit 10)
+      -> Extract Method (impact 2.5)
+  [Long Method] xxh_xxh.xxh.xxh.packages_install (xxh_xxh/xxh.py:454) - 70 lines (limit 30)
+      -> Extract Method (impact 2.33)
+  [Long Method] xxh_xxh.xxh.xxh.pssh (xxh_xxh/xxh.py:98) - complexity 22 (limit 10)
+      -> Extract Method (impact 2.2)
+  [High Coupling] xxh_xxh.xxh (xxh_xxh/xxh.py:1) - imports 14 modules (limit 8)
+      -> Introduce Facade / Move Method (impact 2.1)
+  [Long Method] xxh_xxh.shell.A (xxh_xxh/shell.py:17) - complexity 11 (limit 10)
+      -> Extract Method (impact 1.1)
+  [Long Method] xxh_xxh.xxh.xxh.__init__ (xxh_xxh/xxh.py:15) - 33 lines (limit 30)
+      -> Extract Method (impact 1.1)
+
+DIAGRAM FILES
+  /home/claude/case_study/before/class_diagram.puml
+  /home/claude/case_study/before/package_diagram.puml

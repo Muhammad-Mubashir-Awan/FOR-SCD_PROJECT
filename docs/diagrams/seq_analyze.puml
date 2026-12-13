@@ -1,0 +1,28 @@
+@startuml
+skinparam shadowing false
+actor Developer
+participant "cli.main" as CLI
+participant AnalysisJob as Job
+participant RepoManager as Repo
+participant ParserFactory as Factory
+participant PythonParser as Parser
+participant SmellDetector as Detector
+participant DiagramGenerator as Diagrams
+participant "report.summary" as Report
+Developer -> CLI : analyze <url>
+CLI -> Job : run()
+Job -> Repo : clone_or_pull(url, dest)
+Repo --> Job : local path
+Job -> Factory : create("python")
+Factory --> Job : PythonParser
+Job -> Parser : parse_project(root)
+Parser --> Job : ProjectModel (bad files skipped)
+Job -> Detector : detect(project)
+Detector --> Job : smells
+Job -> Diagrams : write_all(out_dir)
+Diagrams --> Job : .puml files
+Job -> Report : render_text / render_html
+Report --> Job : report files
+Job --> CLI : AnalysisResult
+CLI --> Developer : summary + output folder
+@enduml

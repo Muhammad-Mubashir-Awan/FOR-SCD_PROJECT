@@ -1,0 +1,17 @@
+@startuml
+skinparam shadowing false
+[*] --> CREATED
+CREATED --> ACQUIRING : run()
+ACQUIRING --> PARSING : repo cloned / folder found
+PARSING --> ANALYZING : model built
+ANALYZING --> GENERATING : metrics + smells ready
+GENERATING --> REPORTING : diagrams written
+REPORTING --> COMPLETED : reports written
+ACQUIRING --> FAILED : invalid URL / private / network
+PARSING --> FAILED : unexpected error
+ANALYZING --> FAILED : unexpected error
+GENERATING --> FAILED : unexpected error
+REPORTING --> FAILED : cannot write files
+COMPLETED --> [*]
+FAILED --> [*]
+@enduml

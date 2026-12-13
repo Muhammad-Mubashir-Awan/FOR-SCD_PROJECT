@@ -1,0 +1,31 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+actor Developer as dev
+actor "GitHub" as gh <<external system>>
+rectangle "CodeLens Lite" {
+  usecase "UC1 Analyze repository" as UC1
+  usecase "UC2 Clone / pull repository" as UC2
+  usecase "UC3 List branches" as UC3
+  usecase "UC4 Generate UML diagrams" as UC4
+  usecase "UC5 Detect code smells" as UC5
+  usecase "UC6 View metrics report" as UC6
+  usecase "UC7 Apply automated refactoring" as UC7
+  usecase "UC8 Undo refactoring" as UC8
+  usecase "UC9 Configure thresholds" as UC9
+}
+dev --> UC1
+dev --> UC3
+dev --> UC7
+dev --> UC8
+dev --> UC9
+UC1 ..> UC2 : <<include>>
+UC1 ..> UC4 : <<include>>
+UC1 ..> UC5 : <<include>>
+UC1 ..> UC6 : <<include>>
+UC7 ..> UC6 : <<include>>
+UC5 ..> UC9 : <<extend>>
+UC2 --> gh
+UC3 --> gh
+@enduml

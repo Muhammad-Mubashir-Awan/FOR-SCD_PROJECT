@@ -1,0 +1,24 @@
+@startuml
+skinparam shadowing false
+actor Developer
+participant "cli.main" as CLI
+participant Refactorer
+participant ExtractMethodRefactoring as Cmd
+participant "Source files" as Files
+Developer -> CLI : refactor extract ... 
+CLI -> Cmd : create(root, file, function, start, end, name)
+CLI -> Refactorer : run(cmd)
+Refactorer -> Refactorer : snapshot metrics (before)
+Refactorer -> Cmd : execute()
+Cmd -> Cmd : plan() -> new source text
+Cmd -> Cmd : ast.parse(new text) (safety check)
+Cmd -> Files : back up originals, write new text
+Cmd --> Refactorer : changed files
+Refactorer -> Refactorer : save undo journal
+Refactorer -> Refactorer : snapshot metrics (after)
+Refactorer --> CLI : report (before/after)
+CLI --> Developer : changed files + metrics table
+Developer -> CLI : undo
+CLI -> Refactorer : undo_last()
+Refactorer -> Files : restore from journal
+@enduml

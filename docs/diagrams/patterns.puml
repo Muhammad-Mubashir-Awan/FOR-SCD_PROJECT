@@ -1,0 +1,38 @@
+@startuml
+skinparam shadowing false
+hide empty members
+title Four patterns (simplified)
+abstract class CodeParser
+class PythonParser
+class ParserFactory {
+  +create(lang)
+}
+CodeParser <|-- PythonParser
+ParserFactory ..> CodeParser
+abstract class SmellRule {
+  +check(project)
+}
+class SmellDetector {
+  +register(rule)
+  +detect()
+}
+SmellRule <|-- LongMethodRule
+SmellRule <|-- DuplicateCodeRule
+SmellDetector o-- SmellRule
+class ModelVisitor
+class MetricsVisitor
+class ClassDiagramWriter
+ModelVisitor <|-- MetricsVisitor
+ModelVisitor <|-- ClassDiagramWriter
+abstract class RefactoringCommand {
+  +execute()
+  +undo()
+}
+class Refactorer {
+  +run()
+  +undo_last()
+}
+RefactoringCommand <|-- RenameRefactoring
+RefactoringCommand <|-- ExtractMethodRefactoring
+Refactorer o-- RefactoringCommand
+@enduml

@@ -1,0 +1,600 @@
+diff --git a/xxh_xxh/shell.py b/xxh_xxh/shell.py
+index adc91d7..e5b2bce 100644
+--- a/xxh_xxh/shell.py
++++ b/xxh_xxh/shell.py
+@@ -2,7 +2,7 @@ import os, sys
+ from pathlib import Path
+ import subprocess
+ 
+-def S(cmd, trace=False):
++def run_command(cmd, trace=False):
+     if type(cmd) == list:
+         cmd = ' '.join(cmd)
+     if trace:
+@@ -14,21 +14,33 @@ def SC(cmd):
+     [out, err] = proc.communicate()
+     return (out, err, proc)
+ 
+-def A(args, q=0, i=0):
+-    if type(args) == list:
+-        if i == 1:
+-            args = ' '.join([f"'{a}'" for a in args])
+-        elif i == 2:
+-            args = ' '.join([f'"{a}"' for a in args])
+-        elif i == 3:
+-            args = ' '.join([f'\\"{a}\\"' for a in args])
+-        else:
+-            args = ' '.join([str(a) for a in args])
+-    if q == 1:
+-        return f"'{args}'"
+-    elif q == 2:
+-        return f'"{args}"'
+-    return str(args)
++# Quote styles for the whole joined string (parameter ``q``)
++QUOTE_NONE = 0
++QUOTE_SINGLE = 1
++QUOTE_DOUBLE = 2
++
++# Quote styles applied to every list item (parameter ``i``)
++ITEM_PLAIN = 0
++ITEM_SINGLE = 1
++ITEM_DOUBLE = 2
++ITEM_ESCAPED_DOUBLE = 3
++
++_ITEM_FORMATS = {
++    ITEM_SINGLE: "'{}'",
++    ITEM_DOUBLE: '"{}"',
++    ITEM_ESCAPED_DOUBLE: '\\"{}\\"',
++}
++_WHOLE_FORMATS = {
++    QUOTE_SINGLE: "'{}'",
++    QUOTE_DOUBLE: '"{}"',
++}
++
++
++def join_args(args, q=QUOTE_NONE, i=ITEM_PLAIN):
++    if isinstance(args, list):
++        item_format = _ITEM_FORMATS.get(i, "{}")
++        args = ' '.join(item_format.format(a) for a in args)
++    return _WHOLE_FORMATS.get(q, "{}").format(args)
+ 
+ def p(path_str):
+     return Path(path_str).expanduser()
+@@ -37,18 +49,15 @@ def eprint(*args, **kwargs):
+     print(*args, file=sys.stderr, **kwargs)
+ 
+ def eeprint(*args, **kwargs):
+-    return_code=1
+-    if 'return_code' in kwargs:
+-        return_code = kwargs['return_code']
+-        del kwargs['return_code']
++    return_code = kwargs.pop('return_code', 1)
+     print(*args, file=sys.stderr, **kwargs)
+     sys.exit(return_code)
+ 
+ if __name__ == '__main__':
+     print('Example')
+-    [o, e, p] = SC('ls')
++    [o, e, proc] = SC('ls')
+ 
+-    if p.returncode == 0:
++    if proc.returncode == 0:
+         print(f'OUTPUT: {o}')
+     else:
+         print(f'ERROR: {e}')
+diff --git a/xxh_xxh/xxh.py b/xxh_xxh/xxh.py
+index 64986bf..dc2ab49 100644
+--- a/xxh_xxh/xxh.py
++++ b/xxh_xxh/xxh.py
+@@ -46,10 +46,10 @@ class xxh:
+         self.destination_exists = False
+         self.local = False
+ 
+-    def S(self, *args, **kwargs):
++    def run_command(self, *args, **kwargs):
+         if self.vverbose:
+             eprint(f'RUN SHELL COMMAND: {args[0]}')
+-        return S(*args, **kwargs)
++        return run_command(*args, **kwargs)
+ 
+     def SC(self, *args, **kwargs):
+         if self.vverbose:
+@@ -313,7 +313,7 @@ class xxh:
+                     host_info_s=host_info_s.strip().replace('\n','\\n').replace('"','\\"').replace('$','\\$').replace('`','\\`'),
+                     ssh=self.ssh_command,
+                     ssh_v=('' if not self.ssh_arg_v else '-v'),
+-                    ssh_arguments=A(self.ssh_arguments, 0, 2),
++                    ssh_arguments=join_args(self.ssh_arguments, 0, 2),
+                     host=host
+                 )
+ 
+@@ -345,12 +345,12 @@ class xxh:
+                 self.eprint('Try ssh without pexpect')
+             [o,e,p] = self.SC("bash -c 'echo -e \"{host_info_s}\" | {sshpass} {ssh} {ssh_v} {ssh_arguments} {host} -T \"bash -s\"'".format(
+                 host_info_s=host_info_s.strip().replace('\n','\\n').replace('"','\\"').replace('$','\\$').replace('`','\\`'),
+-                host_xxh_home=A(self.host_xxh_home),
+-                sshpass=A(self.sshpass),
+-                ssh=A(self.ssh_command),
++                host_xxh_home=join_args(self.host_xxh_home),
++                sshpass=join_args(self.sshpass),
++                ssh=join_args(self.ssh_command),
+                 ssh_v=('' if not self.ssh_arg_v else '-v'),
+-                ssh_arguments=A(self.ssh_arguments, 0, 2),
+-                host=A(host)
++                ssh_arguments=join_args(self.ssh_arguments, 0, 2),
++                host=join_args(host)
+             ))
+             r = o.strip()
+             r = r.decode("utf-8")
+@@ -396,18 +396,18 @@ class xxh:
+         check_dirs = [home, home / '.xxh/shells', home / '.xxh/plugins']
+         for d in check_dirs:
+             if not d.exists():
+-                self.S(f"mkdir -p {d}")
++                self.run_command(f"mkdir -p {d}")
+ 
+         xxh_version_file = home / '.xxh/xxh_version'
+         if not xxh_version_file.exists():
+-            self.S(f"echo {__version__} > {xxh_version_file}")
++            self.run_command(f"echo {__version__} > {xxh_version_file}")
+ 
+         config_file = p(self.config_file)
+         sample_config_file = self.package_dir_path / 'config.xxhc'
+         if not config_file.exists() and sample_config_file.exists():
+             if not self.quiet:
+                 eprint(f'Create sample config file in {config_file}')
+-            self.S(f'mkdir -p {config_file.parent} && cp {sample_config_file} {config_file}')
++            self.run_command(f'mkdir -p {config_file.parent} && cp {sample_config_file} {config_file}')
+ 
+     def d2F0Y2ggLW4uMiB4eGggLWg(self):
+         def randint(a, b):
+@@ -494,7 +494,7 @@ class xxh:
+                 self.eprint(f"Package source path: {package_source}")
+                 package_source = p(package_source)
+                 if package_source.exists():
+-                    self.S(f'mkdir -p {package_dir} && cp -R {package_source}/* {package_dir}')
++                    self.run_command(f'mkdir -p {package_dir} && cp -R {package_source}/* {package_dir}')
+             else:
+                 self.eeprint(f'Unknown source type: {package_source_type}')
+ 
+@@ -511,7 +511,7 @@ class xxh:
+                     kernel_arg = f"-K '{kernel}'" if kernel else ''
+                     arch_arg = f"-A '{arch}'" if arch else ''
+ 
+-                    self.S(f'{build_file} {arg_q} {kernel_arg} {arch_arg} 1>&2')
++                    self.run_command(f'{build_file} {arg_q} {kernel_arg} {arch_arg} 1>&2')
+ 
+                     build_file_found = True
+                     break
+@@ -531,7 +531,7 @@ class xxh:
+             subdir = self.package_subdir(package_name) or self.eeprint(f"Unknown package: {package_name}")
+             package_dir = self.local_xxh_home / '.xxh' / subdir / package_name
+             if package_dir.exists():
+-                self.S(f'rm -rf {package_dir}')
++                self.run_command(f'rm -rf {package_dir}')
+                 self.eprint(f"Removed {package_dir}")
+             removed += 1
+         return removed
+@@ -563,64 +563,12 @@ class xxh:
+ 
+ 
+     def main(self):
+-        argp = argparse.ArgumentParser(description=f"Your favorite shell wherever you go through the ssh.\n{self.d2F0Y2ggLW4uMiB4eGggLWg()}", formatter_class=RawTextHelpFormatter, prefix_chars='-+')
+-        argp.add_argument('--version', '-V', action='version', version=f"xxh/{__version__}")
+-        argp.add_argument('-p', dest='ssh_port', help="Port to connect to on the remote host.")
+-        argp.add_argument('-l', dest='ssh_login', help="Specifies the user to log in as on the remote machine.")
+-        argp.add_argument('-i', dest='ssh_private_key', help="File from which the identity (private key) for public key authentication is read.")
+-        argp.add_argument('-J', dest='ssh_jump_host', help='Intermediate jump host which can be used to connect to the destination host by establishing a TCP forwarding. Shortcut to the ProxyJump ssh option.')
+-        argp.add_argument('-o', dest='ssh_options', metavar='SSH_OPTION -o ...', action='append', help="SSH options are described in ssh man page. Example: -o Port=22 -o User=snail")
+-        argp.add_argument('+c', dest='ssh_command', default=self.ssh_command, help="Command to execute instead of 'ssh' i.e. 'et' to use EternalTerminal.")
+-        argp.add_argument('+P', '++password', help="Password for ssh auth.")
+-        argp.add_argument('+PP', '++password-prompt', default=False, action='store_true', help="Enter password manually using prompt.")
+-        argp.add_argument('destination', nargs='?', metavar='[user@]host[:port]', help="Destination may be specified as [ssh://][user@]host[:port] or host from ~/.ssh/config or 'local' to run xxh on current host.")
+-        argp.add_argument('+i', '++install', default=False, action='store_true', help="Install xxh to destination host without questions.")
+-        argp.add_argument('+if', '++install-force', default=False, action='store_true', help="Removing the host xxh package and install xxh again.")
+-        argp.add_argument('+iff', '++install-force-full', default=False, action='store_true', help="Removing the host xxh home and install xxh again. WARNING! All your files, configs, packages in xxh home on the host WILL BE LOST.")
+-        argp.add_argument('+xc', '++xxh-config', default=self.config_file, help=f"Xxh config file in yaml. Default: {self.config_file}")
+-        argp.add_argument('+e', '++env', dest='env', metavar='NAME=VAL +e ...', action='append', help="Setting environment variables if supported by shell entrypoint.")
+-        argp.add_argument('+eb', '++envb', dest='envb', metavar='NAME=BASE64 +eb ...', action='append', help="Setting environment variables base64 encoded if supported by shell entrypoint.")
+-        argp.add_argument('+lh', '++local-xxh-home', default=self.local_xxh_home, help=f"Local xxh home path. Default: {self.local_xxh_home}")
+-        argp.add_argument('+hh', '++host-xxh-home', default=self.host_xxh_home, help=f"Host xxh home path. Default: {self.host_xxh_home}")
+-        argp.add_argument('+hhr', '++host-xxh-home-remove', action='store_true', help=f"Remove xxh home on host after disconnect.")
+-        argp.add_argument('+hhh', '++host-home', help=f"Default HOME path on host. Could be '~' for default user home. Default: {self.host_xxh_home}")
+-        argp.add_argument('+hhx', '++host-home-xdg', help=f"Default XDG path on host. Could be '~' for default user home. Default: {self.host_xxh_home}")
+-        argp.add_argument('+hf', '++host-execute-file', help=f"Execute script file placed on host and exit. If supported by shell entrypoint.")
+-        argp.add_argument('+hc', '++host-execute-command', help=f"Execute command on host and exit. If supported by shell entrypoint.")
+-        argp.add_argument('+heb', '++host-execute-bash', dest='host_execute_bash', metavar='BASE64 +heb ...', action='append', help="Bash command will be executed before shell entrypoint (base64 encoded) if supported by shell entrypoint.")
+-        argp.add_argument('+s', '++shell', default=self.shell, help="xxh shell")
+-        argp.add_argument('+v', '++verbose', default=False, action='store_true', help="Verbose mode.")
+-        argp.add_argument('+vv', '++vverbose', default=False, action='store_true', help="Super verbose mode.")
+-        argp.add_argument('+q', '++quiet', default=False, action='store_true', help="Quiet mode.")
+-        argp.add_argument('+I', '++install-xxh-packages', action='append', metavar='xxh-package', dest='install_xxh_packages', help="Local install xxh packages.")
+-        argp.add_argument('+L', '++list-xxh-packages', nargs='*', metavar='xxh-package', dest='list_xxh_packages', help="List local xxh packages.")
+-        argp.add_argument('+RI', '++reinstall-xxh-packages', action='append', metavar='xxh-package', dest='reinstall_xxh_packages', help="Local reinstall xxh packages.")
+-        argp.add_argument('+R', '++remove-xxh-packages', action='append', metavar='xxh-package', dest='remove_xxh_packages', help="Local remove xxh packages.")
+-        argp.add_argument('+ES', '++extract-sourcing-files', action='store_true', dest='extract_sourcing_files', help="Used for AppImage. Extract seamless mode files.")
+-        argp.add_argument('++pexpect-timeout', default=self.pexpect_timeout, help=f"Set timeout for pexpect in seconds. Default: {self.pexpect_timeout}")
+-        argp.add_argument('++copy-method', default=None, help="Copy method: scp or rsync. Default is autodetect and prefer rsync.")
+-        argp.add_argument('++scp-command', default=self.scp_command, help="Command to execute instead of 'scp'.")
+-        argp.add_argument('++pexpect-disable', default=False, action='store_true', help="Disable pexpect.")
+-        argp.usage = "xxh <host from ~/.ssh/config>\n" \
+-            + "usage: xxh [ssh arguments] [user@]host[:port] [xxh arguments]\n" \
+-            + "usage: xxh local [xxh arguments]\n" \
+-            + "usage: xxh [-p SSH_PORT] [-l SSH_LOGIN] [-i SSH_PRIVATE_KEY] [-J SSH_JUMP_HOST]\n" \
+-            + "           [-o SSH_OPTION -o ...] [+c SSH_COMMAND] [+P PASSWORD] [+PP]\n" \
+-            + "           [user@]host[:port]\n" \
+-            + "           [+i] [+if] [+iff] [+hhr] [+s SHELL] [+e NAME=VAL +e ...] [+v] [+vv] [+q]\n" \
+-            + "           [+hh HOST_XXH_HOME] [+hhh HOST_HOME] [+hf HOST_EXEC_FILE] [+hc HOST_EXEC_CMD]\n" \
+-            + "           [+xc CONFIG_FILE] [+lh LOCAL_XXH_HOME] [-h] [-V]\n" \
+-            + "usage: xxh [+I xxh-package +I ...] [+L] [+RI xxh-package +RI ...] [+R xxh-package +R ...]\n"
+-
+-        help = argp.format_help().replace('\n  +','\n\nxxh arguments:\n  +',1).replace('optional ', 'common ')\
+-            .replace('number and exit', 'number and exit\n\nssh arguments:').replace('positional ', 'required ') \
+-            .replace('Quiet mode.', 'Quiet mode.\n\nxxh packages:').replace('remove xxh packages.', 'remove xxh packages.\n\nxxh special:')
+-        argp.format_help = lambda: help
++        argp = self.build_argument_parser()
+         opt = argp.parse_args()
+ 
+         if opt.extract_sourcing_files:
+             cdir = p(sys.argv[0]).absolute().parent
+-            self.S(f'cp {self.package_dir_path}/xxh.*sh {cdir}')
++            self.run_command(f'cp {self.package_dir_path}/xxh.*sh {cdir}')
+             print(f'Sourcing files extracted to {cdir}')
+             exit(0)
+ 
+@@ -823,8 +771,8 @@ class xxh:
+             self.eeprint(f"Paths aren't writable:\n  {local_xxh_home_parent}\n  {self.local_xxh_home}")
+ 
+         local_plugins_dir = self.local_xxh_home / '.xxh/plugins'
+-        self.S("mkdir {ssh_arg_v} -p {local_xxh_home} {local_plugins_dir} {shells_dir}".format(
+-            ssh_arg_v=A(self.ssh_arg_v),
++        self.run_command("mkdir {ssh_arg_v} -p {local_xxh_home} {local_plugins_dir} {shells_dir}".format(
++            ssh_arg_v=join_args(self.ssh_arg_v),
+             local_xxh_home=self.local_xxh_home,
+             local_plugins_dir=local_plugins_dir,
+             shells_dir=(self.local_xxh_home / '.xxh/shells')
+@@ -871,11 +819,11 @@ class xxh:
+             ssh_pipe_command = 'bash'
+         else:
+             ssh_pipe_command = '{sshpass} {ssh} {ssh_arg_v} {ssh_arguments} {host} -T "bash -s"'.format(
+-                sshpass=A(self.sshpass),
+-                ssh=A(self.ssh_command),
+-                ssh_arg_v=A(self.ssh_arg_v),
+-                ssh_arguments=A(self.ssh_arguments, 0, 2),
+-                host=A(host)
++                sshpass=join_args(self.sshpass),
++                ssh=join_args(self.ssh_command),
++                ssh_arg_v=join_args(self.ssh_arg_v),
++                ssh_arguments=join_args(self.ssh_arguments, 0, 2),
++                host=join_args(host)
+             )
+ 
+         if opt.install_force is False and opt.install_force_full is False:
+@@ -902,14 +850,14 @@ class xxh:
+                     local_time = datetime.datetime.now().isoformat()[:19]
+                     self.eprint(f"Move {host}:{host_xxh_home} to {host}:{host_xxh_home}-{local_time}")
+                     if self.local:
+-                        self.S('echo "mv {host_xxh_home} {host_xxh_home}-{local_time}" | bash'.format(
+-                            host_xxh_home=A(host_xxh_home),
+-                            local_time=A(local_time)
++                        self.run_command('echo "mv {host_xxh_home} {host_xxh_home}-{local_time}" | bash'.format(
++                            host_xxh_home=join_args(host_xxh_home),
++                            local_time=join_args(local_time)
+                         ))
+                     else:
+-                        self.S('echo "mv {host_xxh_home} {host_xxh_home}-{local_time}" | {ssh_pipe_command}'.format(
+-                            host_xxh_home=A(host_xxh_home),
+-                            local_time=A(local_time),
++                        self.run_command('echo "mv {host_xxh_home} {host_xxh_home}-{local_time}" | {ssh_pipe_command}'.format(
++                            host_xxh_home=join_args(host_xxh_home),
++                            local_time=join_args(local_time),
+                             ssh_pipe_command=ssh_pipe_command
+                         ))
+                     opt.install = True
+@@ -924,14 +872,18 @@ class xxh:
+                 else:
+                     self.eeprint('Unknown answer')
+ 
+-        if (host_xxh_version in ['dir_not_found', 'dir_empty'] or host_info['xxh_shell_exists'] == '0') and opt.install is False and opt.install_force is False and opt.install_force_full is False and not self.quiet:
++        host_lacks_shell = host_xxh_version in ['dir_not_found', 'dir_empty'] or host_info['xxh_shell_exists'] == '0'
++        no_install_requested = opt.install is False and opt.install_force is False and opt.install_force_full is False
++        if host_lacks_shell and no_install_requested and not self.quiet:
+             yn = input(f"{host}:{host_xxh_home}/.xxh/shells/{self.shell} not found. Install {self.shell}? [Y/n] ").strip().lower()
+             if yn == 'y' or yn == '':
+                 opt.install = True
+             else:
+                 self.eeprint('Unknown answer')
+ 
+-        if opt.install is True and opt.install_force is False and opt.install_force_full is False and host_xxh_version not in ['dir_not_found', 'dir_empty'] and host_info['xxh_shell_exists'] == '1':
++        no_force_option = opt.install_force is False and opt.install_force_full is False
++        host_has_shell = host_xxh_version not in ['dir_not_found', 'dir_empty'] and host_info['xxh_shell_exists'] == '1'
++        if opt.install is True and no_force_option and host_has_shell:
+             opt.install = False
+ 
+         if opt.install:
+@@ -940,31 +892,16 @@ class xxh:
+             # Remove xxh home directories
+             if opt.install_force_full:
+                 self.eprint(f'Remove {host}:{host_xxh_home}')
+-                if self.local:
+-                    self.S('echo "chmod -R u+w {host_xxh_home}" | bash'.format(
+-                        host_xxh_home=host_xxh_home
+-                    ))
+-                    self.S('echo "rm -rf {host_xxh_home}" | bash'.format(
+-                        host_xxh_home=host_xxh_home
+-                    ))
+-                else:
+-                    self.S('echo "chmod -R u+w {host_xxh_home}" | {ssh_pipe_command}'.format(
+-                        host_xxh_home=host_xxh_home,
+-                        ssh_pipe_command=ssh_pipe_command
+-                    ))
+-                    self.S('echo "rm -rf {host_xxh_home}" | {ssh_pipe_command}'.format(
+-                        host_xxh_home=host_xxh_home,
+-                        ssh_pipe_command=ssh_pipe_command
+-                    ))
++                self.remove_host_xxh_home(host_xxh_home, ssh_pipe_command)
+ 
+             elif opt.install_force:
+                 self.eprint(f'Remove {host}:{host_xxh_home}/.xxh')
+                 if self.local:
+-                    self.S('echo "rm -rf {host_xxh_home}/.xxh" | bash'.format(
++                    self.run_command('echo "rm -rf {host_xxh_home}/.xxh" | bash'.format(
+                         host_xxh_home=host_xxh_home
+                     ))
+                 else:
+-                    self.S('echo "rm -rf {host_xxh_home}/.xxh" | {ssh_pipe_command}'.format(
++                    self.run_command('echo "rm -rf {host_xxh_home}/.xxh" | {ssh_pipe_command}'.format(
+                         host_xxh_home=host_xxh_home,
+                         ssh_pipe_command=ssh_pipe_command
+                     ))
+@@ -989,7 +926,7 @@ class xxh:
+             host_xxh_shell_dir = host_xxh_home / f'.xxh/shells/{self.shell}'
+             host_xxh_shell_build_dir = host_xxh_shell_dir  / 'build'
+ 
+-            self.S('echo "mkdir -p {host_xdg_config_dir} {host_xxh_shell_build_dir} {host_xxh_dirs_str}" | {ssh_pipe_command}'.format(
++            self.run_command('echo "mkdir -p {host_xdg_config_dir} {host_xxh_shell_build_dir} {host_xxh_dirs_str}" | {ssh_pipe_command}'.format(
+                 host_xdg_config_dir=host_xdg_config_dir,
+                 host_xxh_shell_build_dir=host_xxh_shell_build_dir,
+                 host_xxh_dirs_str=host_xxh_dirs_str,
+@@ -997,7 +934,7 @@ class xxh:
+                 ssh_pipe_command=ssh_pipe_command
+             ))
+ 
+-            self.S('echo "echo {xxh_version} > {host_xxh_home}/.xxh/xxh_version" | {ssh_pipe_command}'.format(
++            self.run_command('echo "echo {xxh_version} > {host_xxh_home}/.xxh/xxh_version" | {ssh_pipe_command}'.format(
+                 host_xxh_home=host_xxh_home,
+                 xxh_version=__version__,
+                 ssh_pipe_command=ssh_pipe_command
+@@ -1020,30 +957,30 @@ class xxh:
+ 
+                 rsync = "rsync {ssh_arg_v} -e \"{sshpass}{ssh} {ssh_arg_v} {ssh_arguments}\" {arg_q} -az {progress} --cvs-exclude --include core ".format(
+                     host_xxh_home=host_xxh_home,
+-                    sshpass=A(self.sshpass) + ' ' if A(self.sshpass) else '',
+-                    ssh=A(self.ssh_command),
++                    sshpass=join_args(self.sshpass) + ' ' if join_args(self.sshpass) else '',
++                    ssh=join_args(self.ssh_command),
+                     ssh_arg_v=('' if self.ssh_arg_v == [] else '-v'),
+-                    ssh_arguments=A(self.ssh_arguments, 0, 3),
+-                    arg_q=A(arg_q),
++                    ssh_arguments=join_args(self.ssh_arguments, 0, 3),
++                    arg_q=join_args(arg_q),
+                     progress=('' if self.quiet or not self.verbose else '--progress')
+                 )
+ 
+-                self.S("{bb}{rsync} {shell_build_dir}/ {host}:{host_xxh_shell_build_dir}/ 1>&2{be}".format(
++                self.run_command("{bb}{rsync} {shell_build_dir}/ {host}:{host_xxh_shell_build_dir}/ 1>&2{be}".format(
+                     bb=bash_wrap_begin,
+                     be=bash_wrap_end,
+                     rsync=rsync,
+-                    host=A(host),
++                    host=join_args(host),
+                     shell_build_dir=shell_build_dir,
+                     host_xxh_shell_build_dir=host_xxh_shell_build_dir
+                 ))
+                 for local_plugin_dir in list(local_plugins_dir.glob(f'xxh-plugin-prerun-*')) + list(local_plugins_dir.glob(f'xxh-plugin-{self.short_shell_name}-*')):
+                     local_plugin_build_dir = local_plugin_dir/'build'
+                     local_plugin_name = local_plugin_dir.name
+-                    self.S("{bb}{rsync} {local_plugin_build_dir}/* {host}:{host_xxh_plugins_dir}/{local_plugin_name}/build/ 1>&2{be}".format(
++                    self.run_command("{bb}{rsync} {local_plugin_build_dir}/* {host}:{host_xxh_plugins_dir}/{local_plugin_name}/build/ 1>&2{be}".format(
+                         bb=bash_wrap_begin,
+                         be=bash_wrap_end,
+                         rsync=rsync,
+-                        host=A(host),
++                        host=join_args(host),
+                         local_plugin_build_dir=local_plugin_build_dir,
+                         host_xxh_plugins_dir=host_xxh_plugins_dir,
+                         local_plugin_name=local_plugin_name
+@@ -1051,14 +988,14 @@ class xxh:
+             elif copy_method == 'scp' or (copy_method is None and which('scp') and host_info['scp']):
+                 self.eprint("First time upload using scp (this will be omitted on the next connections).\nNote: you can install rsync on local and remote host to increase speed.")
+                 scp = "{sshpass} {scp_command} {ssh_arg_v} {ssh_arguments} -r -C {arg_q}".format(
+-                    sshpass=A(self.sshpass),
+-                    scp_command=A(self.scp_command),
+-                    ssh_arg_v=A(self.ssh_arg_v),
+-                    ssh_arguments=A(self.ssh_arguments, 0, 1),
+-                    arg_q=A(arg_q)
++                    sshpass=join_args(self.sshpass),
++                    scp_command=join_args(self.scp_command),
++                    ssh_arg_v=join_args(self.ssh_arg_v),
++                    ssh_arguments=join_args(self.ssh_arguments, 0, 1),
++                    arg_q=join_args(arg_q)
+                 )
+ 
+-                self.S('{bb}{scp} {shell_build_dir} {host}:{host_xxh_shell_dir}/ 1>&2{be}'.format(
++                self.run_command('{bb}{scp} {shell_build_dir} {host}:{host_xxh_shell_dir}/ 1>&2{be}'.format(
+                     bb=bash_wrap_begin,
+                     be=bash_wrap_end,
+                     scp=scp,
+@@ -1070,7 +1007,7 @@ class xxh:
+                 for local_plugin_dir in list(local_plugins_dir.glob(f'xxh-plugin-prerun-*')) + list(local_plugins_dir.glob(f'xxh-plugin-{self.short_shell_name}-*')):
+                     local_plugin_build_dir = local_plugin_dir/'build'
+                     local_plugin_name = local_plugin_dir.name
+-                    self.S('{bb}{scp} {local_plugin_build_dir}/* {host}:{host_xxh_plugins_dir}/{local_plugin_name}/build/ 1>&2{be}'.format(
++                    self.run_command('{bb}{scp} {local_plugin_build_dir}/* {host}:{host_xxh_plugins_dir}/{local_plugin_name}/build/ 1>&2{be}'.format(
+                         bb=bash_wrap_begin,
+                         be=bash_wrap_end,
+                         scp=scp,
+@@ -1082,7 +1019,7 @@ class xxh:
+             elif copy_method == 'cp':
+                 self.eprint('First time copying using cp (this will be omitted on the next time)')
+ 
+-                self.S('{bb}cp -R {shell_build_dir} {host_xxh_shell_dir}/ 1>&2{be}'.format(
++                self.run_command('{bb}cp -R {shell_build_dir} {host_xxh_shell_dir}/ 1>&2{be}'.format(
+                     bb=bash_wrap_begin,
+                     be=bash_wrap_end,
+                     shell_build_dir=shell_build_dir,
+@@ -1092,7 +1029,7 @@ class xxh:
+                 for local_plugin_dir in list(local_plugins_dir.glob(f'xxh-plugin-prerun-*')) + list(local_plugins_dir.glob(f'xxh-plugin-{self.short_shell_name}-*')):
+                     local_plugin_build_dir = local_plugin_dir/'build'
+                     local_plugin_name = local_plugin_dir.name
+-                    self.S('{bb}cp -R {local_plugin_build_dir}/* {host_xxh_plugins_dir}/{local_plugin_name}/build/ 1>&2{be}'.format(
++                    self.run_command('{bb}cp -R {local_plugin_build_dir}/* {host_xxh_plugins_dir}/{local_plugin_name}/build/ 1>&2{be}'.format(
+                         bb=bash_wrap_begin,
+                         be=bash_wrap_end,
+                         local_plugin_build_dir=local_plugin_build_dir,
+@@ -1130,17 +1067,17 @@ class xxh:
+             host_home_xdg = f'-X {opt.host_home_xdg}'
+ 
+         entrypoint_command = "{entrypoint} {host_execute_file} {host_execute_command} {host_entrypoint_verbose} {env_args} {host_home} {host_home_xdg}".format(
+-            entrypoint=A(str(host_xxh_home/'.xxh/shells'/self.shell/'build/entrypoint.sh')),
+-            host_execute_file=A(host_execute_file),
+-            host_execute_command=A(host_execute_command),
+-            host_entrypoint_verbose=A(host_entrypoint_verbose),
+-            env_args=A(env_args),
+-            host_home=A(host_home),
+-            host_home_xdg=A(host_home_xdg)
++            entrypoint=join_args(str(host_xxh_home/'.xxh/shells'/self.shell/'build/entrypoint.sh')),
++            host_execute_file=join_args(host_execute_file),
++            host_execute_command=join_args(host_execute_command),
++            host_entrypoint_verbose=join_args(host_entrypoint_verbose),
++            env_args=join_args(env_args),
++            host_home=join_args(host_home),
++            host_home_xdg=join_args(host_home_xdg)
+         )
+ 
+         if self.local:
+-            self.S("bash -i {entrypoint_command}".format(entrypoint_command=entrypoint_command))
++            self.run_command("bash -i {entrypoint_command}".format(entrypoint_command=entrypoint_command))
+         else:
+             lcs = []
+             for lc in ['LC_TIME', 'LC_MONETARY', 'LC_ADDRESS', 'LC_IDENTIFICATION', 'LC_MEASUREMENT', 'LC_NAME', 'LC_NUMERIC', 'LC_PAPER','LC_TELEPHONE']:
+@@ -1149,22 +1086,22 @@ class xxh:
+             if self.use_et:
+                 if self.verbose:
+                     self.eprint('Connecting to host using et...')
+-                self.S("{lcs} {sshpass} et {et_arg_v} {et_arguments} -c '{entrypoint_command}' {host}".format(
+-                    lcs=A(lcs),
+-                    sshpass=A(self.sshpass),
+-                    et_arg_v=A(self.et_arg_v),
+-                    et_arguments=A(self.et_arguments, 0, 0),
+-                    host=A(host),
++                self.run_command("{lcs} {sshpass} et {et_arg_v} {et_arguments} -c '{entrypoint_command}' {host}".format(
++                    lcs=join_args(lcs),
++                    sshpass=join_args(self.sshpass),
++                    et_arg_v=join_args(self.et_arg_v),
++                    et_arguments=join_args(self.et_arguments, 0, 0),
++                    host=join_args(host),
+                     entrypoint_command=entrypoint_command
+                 ))
+             else:
+-                self.S("{lcs} {sshpass} {ssh} {ssh_arg_v} {ssh_arguments} {host} -t '{entrypoint_command}'".format(
+-                    lcs=A(lcs),
+-                    sshpass=A(self.sshpass),
+-                    ssh=A(self.ssh_command),
+-                    ssh_arg_v=A(self.ssh_arg_v),
+-                    ssh_arguments=A(self.ssh_arguments, 0, 1),
+-                    host=A(host),
++                self.run_command("{lcs} {sshpass} {ssh} {ssh_arg_v} {ssh_arguments} {host} -t '{entrypoint_command}'".format(
++                    lcs=join_args(lcs),
++                    sshpass=join_args(self.sshpass),
++                    ssh=join_args(self.ssh_command),
++                    ssh_arg_v=join_args(self.ssh_arg_v),
++                    ssh_arguments=join_args(self.ssh_arguments, 0, 1),
++                    host=join_args(host),
+                     entrypoint_command=entrypoint_command
+                 ))
+ 
+@@ -1172,20 +1109,67 @@ class xxh:
+             if self.verbose:
+                 self.eprint(f'Remove {host}:{host_xxh_home}')
+ 
+-            if self.local:
+-                self.S('echo "chmod -R u+w {host_xxh_home}" | bash'.format(
+-                    host_xxh_home=host_xxh_home
+-                ))
+-                self.S('echo "rm -rf {host_xxh_home}" | bash'.format(
+-                    host_xxh_home=host_xxh_home
+-                ))
+-            else:
+-                self.S('echo "chmod -R u+w {host_xxh_home}" | {ssh_pipe_command}'.format(
+-                    host_xxh_home=host_xxh_home,
+-                    ssh_pipe_command=ssh_pipe_command
+-                ))
+-                self.S('echo "rm -rf {host_xxh_home}" | {ssh_pipe_command}'.format(
+-                    host_xxh_home=host_xxh_home,
+-                    ssh_pipe_command=ssh_pipe_command
+-                ))
++            self.remove_host_xxh_home(host_xxh_home, ssh_pipe_command)
++
++    def remove_host_xxh_home(self, host_xxh_home, ssh_pipe_command):
++        """Make the host xxh home writable and delete it (locally or over ssh)."""
++        shell_command = 'bash' if self.local else ssh_pipe_command
++        for command in ('chmod -R u+w', 'rm -rf'):
++            self.run_command(f'echo "{command} {host_xxh_home}" | {shell_command}')
++
++    def build_argument_parser(self):
++        argp = argparse.ArgumentParser(description=f"Your favorite shell wherever you go through the ssh.\n{self.d2F0Y2ggLW4uMiB4eGggLWg()}", formatter_class=RawTextHelpFormatter, prefix_chars='-+')
++        argp.add_argument('--version', '-V', action='version', version=f"xxh/{__version__}")
++        argp.add_argument('-p', dest='ssh_port', help="Port to connect to on the remote host.")
++        argp.add_argument('-l', dest='ssh_login', help="Specifies the user to log in as on the remote machine.")
++        argp.add_argument('-i', dest='ssh_private_key', help="File from which the identity (private key) for public key authentication is read.")
++        argp.add_argument('-J', dest='ssh_jump_host', help='Intermediate jump host which can be used to connect to the destination host by establishing a TCP forwarding. Shortcut to the ProxyJump ssh option.')
++        argp.add_argument('-o', dest='ssh_options', metavar='SSH_OPTION -o ...', action='append', help="SSH options are described in ssh man page. Example: -o Port=22 -o User=snail")
++        argp.add_argument('+c', dest='ssh_command', default=self.ssh_command, help="Command to execute instead of 'ssh' i.e. 'et' to use EternalTerminal.")
++        argp.add_argument('+P', '++password', help="Password for ssh auth.")
++        argp.add_argument('+PP', '++password-prompt', default=False, action='store_true', help="Enter password manually using prompt.")
++        argp.add_argument('destination', nargs='?', metavar='[user@]host[:port]', help="Destination may be specified as [ssh://][user@]host[:port] or host from ~/.ssh/config or 'local' to run xxh on current host.")
++        argp.add_argument('+i', '++install', default=False, action='store_true', help="Install xxh to destination host without questions.")
++        argp.add_argument('+if', '++install-force', default=False, action='store_true', help="Removing the host xxh package and install xxh again.")
++        argp.add_argument('+iff', '++install-force-full', default=False, action='store_true', help="Removing the host xxh home and install xxh again. WARNING! All your files, configs, packages in xxh home on the host WILL BE LOST.")
++        argp.add_argument('+xc', '++xxh-config', default=self.config_file, help=f"Xxh config file in yaml. Default: {self.config_file}")
++        argp.add_argument('+e', '++env', dest='env', metavar='NAME=VAL +e ...', action='append', help="Setting environment variables if supported by shell entrypoint.")
++        argp.add_argument('+eb', '++envb', dest='envb', metavar='NAME=BASE64 +eb ...', action='append', help="Setting environment variables base64 encoded if supported by shell entrypoint.")
++        argp.add_argument('+lh', '++local-xxh-home', default=self.local_xxh_home, help=f"Local xxh home path. Default: {self.local_xxh_home}")
++        argp.add_argument('+hh', '++host-xxh-home', default=self.host_xxh_home, help=f"Host xxh home path. Default: {self.host_xxh_home}")
++        argp.add_argument('+hhr', '++host-xxh-home-remove', action='store_true', help=f"Remove xxh home on host after disconnect.")
++        argp.add_argument('+hhh', '++host-home', help=f"Default HOME path on host. Could be '~' for default user home. Default: {self.host_xxh_home}")
++        argp.add_argument('+hhx', '++host-home-xdg', help=f"Default XDG path on host. Could be '~' for default user home. Default: {self.host_xxh_home}")
++        argp.add_argument('+hf', '++host-execute-file', help=f"Execute script file placed on host and exit. If supported by shell entrypoint.")
++        argp.add_argument('+hc', '++host-execute-command', help=f"Execute command on host and exit. If supported by shell entrypoint.")
++        argp.add_argument('+heb', '++host-execute-bash', dest='host_execute_bash', metavar='BASE64 +heb ...', action='append', help="Bash command will be executed before shell entrypoint (base64 encoded) if supported by shell entrypoint.")
++        argp.add_argument('+s', '++shell', default=self.shell, help="xxh shell")
++        argp.add_argument('+v', '++verbose', default=False, action='store_true', help="Verbose mode.")
++        argp.add_argument('+vv', '++vverbose', default=False, action='store_true', help="Super verbose mode.")
++        argp.add_argument('+q', '++quiet', default=False, action='store_true', help="Quiet mode.")
++        argp.add_argument('+I', '++install-xxh-packages', action='append', metavar='xxh-package', dest='install_xxh_packages', help="Local install xxh packages.")
++        argp.add_argument('+L', '++list-xxh-packages', nargs='*', metavar='xxh-package', dest='list_xxh_packages', help="List local xxh packages.")
++        argp.add_argument('+RI', '++reinstall-xxh-packages', action='append', metavar='xxh-package', dest='reinstall_xxh_packages', help="Local reinstall xxh packages.")
++        argp.add_argument('+R', '++remove-xxh-packages', action='append', metavar='xxh-package', dest='remove_xxh_packages', help="Local remove xxh packages.")
++        argp.add_argument('+ES', '++extract-sourcing-files', action='store_true', dest='extract_sourcing_files', help="Used for AppImage. Extract seamless mode files.")
++        argp.add_argument('++pexpect-timeout', default=self.pexpect_timeout, help=f"Set timeout for pexpect in seconds. Default: {self.pexpect_timeout}")
++        argp.add_argument('++copy-method', default=None, help="Copy method: scp or rsync. Default is autodetect and prefer rsync.")
++        argp.add_argument('++scp-command', default=self.scp_command, help="Command to execute instead of 'scp'.")
++        argp.add_argument('++pexpect-disable', default=False, action='store_true', help="Disable pexpect.")
++        argp.usage = "xxh <host from ~/.ssh/config>\n" \
++            + "usage: xxh [ssh arguments] [user@]host[:port] [xxh arguments]\n" \
++            + "usage: xxh local [xxh arguments]\n" \
++            + "usage: xxh [-p SSH_PORT] [-l SSH_LOGIN] [-i SSH_PRIVATE_KEY] [-J SSH_JUMP_HOST]\n" \
++            + "           [-o SSH_OPTION -o ...] [+c SSH_COMMAND] [+P PASSWORD] [+PP]\n" \
++            + "           [user@]host[:port]\n" \
++            + "           [+i] [+if] [+iff] [+hhr] [+s SHELL] [+e NAME=VAL +e ...] [+v] [+vv] [+q]\n" \
++            + "           [+hh HOST_XXH_HOME] [+hhh HOST_HOME] [+hf HOST_EXEC_FILE] [+hc HOST_EXEC_CMD]\n" \
++            + "           [+xc CONFIG_FILE] [+lh LOCAL_XXH_HOME] [-h] [-V]\n" \
++            + "usage: xxh [+I xxh-package +I ...] [+L] [+RI xxh-package +RI ...] [+R xxh-package +R ...]\n"
++
++        help = argp.format_help().replace('\n  +','\n\nxxh arguments:\n  +',1).replace('optional ', 'common ')\
++            .replace('number and exit', 'number and exit\n\nssh arguments:').replace('positional ', 'required ') \
++            .replace('Quiet mode.', 'Quiet mode.\n\nxxh packages:').replace('remove xxh packages.', 'remove xxh packages.\n\nxxh special:')
++        argp.format_help = lambda: help
++        return argp
+ 

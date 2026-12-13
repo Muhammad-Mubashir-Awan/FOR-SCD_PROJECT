@@ -1,0 +1,283 @@
+{
+  "total_loc": 1121,
+  "modules": 4,
+  "classes": 1,
+  "methods": 47,
+  "skipped_files": 0,
+  "method_metrics": [
+    {
+      "qualified_name": "tests.test_characterization.fn",
+      "lines": 3,
+      "complexity": 2
+    },
+    {
+      "qualified_name": "tests.test_characterization.test_join_args",
+      "lines": 2,
+      "complexity": 2
+    },
+    {
+      "qualified_name": "tests.test_characterization.test_run_command_returns_exit_code_and_traces",
+      "lines": 4,
+      "complexity": 4
+    },
+    {
+      "qualified_name": "tests.test_characterization.test_capture_and_path_helpers",
+      "lines": 4,
+      "complexity": 4
+    },
+    {
+      "qualified_name": "tests.test_characterization.test_eeprint_exits_with_code",
+      "lines": 8,
+      "complexity": 4
+    },
+    {
+      "qualified_name": "tests.test_characterization.test_config_path_prefers_xdg",
+      "lines": 6,
+      "complexity": 3
+    },
+    {
+      "qualified_name": "tests.test_characterization.test_instance_s_wrapper_logs_when_very_verbose",
+      "lines": 6,
+      "complexity": 3
+    },
+    {
+      "qualified_name": "tests.test_characterization.test_remove_host_xxh_home_commands",
+      "lines": 12,
+      "complexity": 3
+    },
+    {
+      "qualified_name": "xxh_xxh.shell.run_command",
+      "lines": 6,
+      "complexity": 3
+    },
+    {
+      "qualified_name": "xxh_xxh.shell.SC",
+      "lines": 4,
+      "complexity": 1
+    },
+    {
+      "qualified_name": "xxh_xxh.shell.join_args",
+      "lines": 5,
+      "complexity": 3
+    },
+    {
+      "qualified_name": "xxh_xxh.shell.p",
+      "lines": 2,
+      "complexity": 1
+    },
+    {
+      "qualified_name": "xxh_xxh.shell.eprint",
+      "lines": 2,
+      "complexity": 1
+    },
+    {
+      "qualified_name": "xxh_xxh.shell.eeprint",
+      "lines": 4,
+      "complexity": 1
+    },
+    {
+      "qualified_name": "xxh_xxh.xxh.xxh.__init__",
+      "lines": 33,
+      "complexity": 1
+    },
+    {
+      "qualified_name": "xxh_xxh.xxh.xxh.run_command",
+      "lines": 4,
+      "complexity": 2
+    },
+    {
+      "qualified_name": "xxh_xxh.xxh.xxh.SC",
+      "lines": 4,
+      "complexity": 2
+    },
+    {
+      "qualified_name": "xxh_xxh.xxh.xxh.eprint",
+      "lines": 3,
+      "complexity": 2
+    },
+    {
+      "qualified_name": "xxh_xxh.xxh.xxh.eeprint",
+      "lines": 2,
+      "complexity": 1
+    },
+    {
+      "qualified_name": "xxh_xxh.xxh.xxh.get_config_filepath",
+      "lines": 6,
+      "complexity": 3
+    },
+    {
+      "qualified_name": "xxh_xxh.xxh.xxh.get_current_shell",
+      "lines": 7,
+      "complexity": 4
+    },
+    {
+      "qualified_name": "xxh_xxh.xxh.xxh.stripunquote",
+      "lines": 5,
+      "complexity": 3
+    },
+    {
+      "qualified_name": "xxh_xxh.xxh.xxh.get_xxh_env",
+      "lines": 10,
+      "complexity": 4
+    },
+    {
+      "qualified_name": "xxh_xxh.xxh.xxh.pssh",
+      "lines": 107,
+      "complexity": 22
+    },
+    {
+      "qualified_name": "xxh_xxh.xxh.xxh.password",
+      "lines": 2,
+      "complexity": 1
+    },
+    {
+      "qualified_name": "xxh_xxh.xxh.xxh.password",
+      "lines": 10,
+      "complexity": 4
+    },
+    {
+      "qualified_name": "xxh_xxh.xxh.xxh.verbose",
+      "lines": 2,
+      "complexity": 1
+    },
+    {
+      "qualified_name": "xxh_xxh.xxh.xxh.verbose",
+      "lines": 4,
+      "complexity": 2
+    },
+    {
+      "qualified_name": "xxh_xxh.xxh.xxh.vverbose",
+      "lines": 2,
+      "complexity": 1
+    },
+    {
+      "qualified_name": "xxh_xxh.xxh.xxh.vverbose",
+      "lines": 13,
+      "complexity": 6
+    },
+    {
+      "qualified_name": "xxh_xxh.xxh.xxh.parse_destination",
+      "lines": 4,
+      "complexity": 2
+    },
+    {
+      "qualified_name": "xxh_xxh.xxh.xxh.get_case_sensitive_hostname",
+      "lines": 9,
+      "complexity": 1
+    },
+    {
+      "qualified_name": "xxh_xxh.xxh.xxh.get_host_info",
+      "lines": 102,
+      "complexity": 27
+    },
+    {
+      "qualified_name": "xxh_xxh.xxh.xxh.prepare_env_args",
+      "lines": 19,
+      "complexity": 10
+    },
+    {
+      "qualified_name": "xxh_xxh.xxh.xxh.b64e",
+      "lines": 2,
+      "complexity": 1
+    },
+    {
+      "qualified_name": "xxh_xxh.xxh.xxh.create_xxh_env",
+      "lines": 18,
+      "complexity": 7
+    },
+    {
+      "qualified_name": "xxh_xxh.xxh.xxh.d2F0Y2ggLW4uMiB4eGggLWg",
+      "lines": 23,
+      "complexity": 7
+    },
+    {
+      "qualified_name": "xxh_xxh.xxh.xxh.package_parse_name",
+      "lines": 17,
+      "complexity": 3
+    },
+    {
+      "qualified_name": "xxh_xxh.xxh.xxh.packages_install",
+      "lines": 70,
+      "complexity": 25
+    },
+    {
+      "qualified_name": "xxh_xxh.xxh.xxh.packages_remove",
+      "lines": 13,
+      "complexity": 4
+    },
+    {
+      "qualified_name": "xxh_xxh.xxh.xxh.packages_reinstall",
+      "lines": 3,
+      "complexity": 1
+    },
+    {
+      "qualified_name": "xxh_xxh.xxh.xxh.packages_list",
+      "lines": 13,
+      "complexity": 5
+    },
+    {
+      "qualified_name": "xxh_xxh.xxh.xxh.package_subdir",
+      "lines": 6,
+      "complexity": 3
+    },
+    {
+      "qualified_name": "xxh_xxh.xxh.xxh.main",
+      "lines": 548,
+      "complexity": 167
+    },
+    {
+      "qualified_name": "xxh_xxh.xxh.xxh.remove_host_xxh_home",
+      "lines": 5,
+      "complexity": 3
+    },
+    {
+      "qualified_name": "xxh_xxh.xxh.xxh.build_argument_parser",
+      "lines": 55,
+      "complexity": 1
+    },
+    {
+      "qualified_name": "xxh_xxh.xxh.sigint_handler",
+      "lines": 2,
+      "complexity": 1
+    }
+  ],
+  "module_metrics": [
+    {
+      "name": "tests.test_characterization",
+      "loc": 75,
+      "classes": 0,
+      "methods": 8,
+      "coupling": 7
+    },
+    {
+      "name": "xxh_xxh",
+      "loc": 1,
+      "classes": 0,
+      "methods": 0,
+      "coupling": 0
+    },
+    {
+      "name": "xxh_xxh.shell",
+      "loc": 49,
+      "classes": 0,
+      "methods": 6,
+      "coupling": 4
+    },
+    {
+      "name": "xxh_xxh.xxh",
+      "loc": 996,
+      "classes": 1,
+      "methods": 33,
+      "coupling": 14
+    }
+  ],
+  "summary": {
+    "Lines of code": 1121,
+    "Modules": 4,
+    "Classes": 1,
+    "Methods": 47,
+    "Average complexity": 7.7,
+    "Max complexity": 167,
+    "Average coupling": 6.25
+  }
+}
