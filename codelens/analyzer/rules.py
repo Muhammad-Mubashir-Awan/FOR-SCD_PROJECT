@@ -112,7 +112,8 @@ class GodClassRule(SmellRule):
                         cls.qualified_name,
                         path,
                         cls.lineno,
-                        f"{len(cls.methods)} methods (limit {limits.max_class_methods})",
+                        f"{len(cls.methods)} methods "
+                        f"(limit {limits.max_class_methods})",
                         len(cls.methods),
                         limits.max_class_methods,
                     )
@@ -182,6 +183,32 @@ class DuplicateCodeRule(SmellRule):
 
     def _block_duplicates(self, project: ProjectModel) -> List[Smell]:
         size = self.thresholds.duplicate_block_lines
+        lines, windows = self._index_windows(project, size)
+        starts = self._duplicate_starts(windows, size)
+        smells = []
+        for mod, found in starts.items():
+            for run in _runs(sorted(found)):
+                first = run[0]
+                count = run[-1] - first + size
+                p_mod, p_idx = self._partner(windows[found[first]], mod, first, size)
+                line = lines[mod][first][0]
+                other = f"{p_mod}:{lines[p_mod][p_idx][0]}"
+                smells.append(
+                    Smell(
+                        DUPLICATE_CODE,
+                        f"{mod}:{line}",
+                        _path_of(project, mod),
+                        line,
+                        f"{count} duplicated lines, also at {other}",
+                        count,
+                        size,
+                    )
+                )
+        return smells
+
+    @staticmethod
+    def _index_windows(project: ProjectModel, size: int):
+        """Hash every window of ``size`` normalized lines of every module."""
         lines: Dict[str, List[Tuple[int, str]]] = {}
         windows: Dict[str, List[Tuple[str, int]]] = {}
         for module in project.modules:
@@ -190,34 +217,17 @@ class DuplicateCodeRule(SmellRule):
             for idx in range(len(norm) - size + 1):
                 key = "\n".join(t for _, t in norm[idx : idx + size])
                 windows.setdefault(key, []).append((module.name, idx))
+        return lines, windows
 
+    @staticmethod
+    def _duplicate_starts(windows, size: int) -> Dict[str, Dict[int, str]]:
+        """Window starts that have an identical, non-overlapping partner."""
         starts: Dict[str, Dict[int, str]] = {}
         for key, places in windows.items():
             for mod, idx in places:
                 if any(m != mod or abs(i - idx) >= size for m, i in places):
                     starts.setdefault(mod, {})[idx] = key
-
-        smells = []
-        for mod, found in starts.items():
-            for run in _runs(sorted(found)):
-                first, last = run[0], run[-1]
-                count = last - first + size
-                partner = self._partner(windows[found[first]], mod, first, size)
-                p_mod, p_idx = partner
-                p_line = lines[p_mod][p_idx][0]
-                line = lines[mod][first][0]
-                smells.append(
-                    Smell(
-                        DUPLICATE_CODE,
-                        f"{mod}:{line}",
-                        _path_of(project, mod),
-                        line,
-                        f"{count} duplicated lines, also at {p_mod}:{p_line}",
-                        count,
-                        size,
-                    )
-                )
-        return smells
+        return starts
 
     @staticmethod
     def _partner(places, mod, idx, size) -> Tuple[str, int]:

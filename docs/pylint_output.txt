@@ -1,9 +1,4 @@
-************* Module codelens.analyzer.rules
-codelens/analyzer/rules.py:115:0: C0301: Line too long (89/88) (line-too-long)
-codelens/analyzer/rules.py:183:4: R0914: Too many local variables (23/20) (too-many-locals)
-************* Module codelens.refactor.extract_method
-codelens/refactor/extract_method.py:215:4: R0914: Too many local variables (28/20) (too-many-locals)
 
------------------------------------------------------------------------------------------------------
-Your code has been rated at 9.98/10 (previous run: 9.98/10, +0.00) -- below fail-under threshold (10)
+--------------------------------------------------------------------
+Your code has been rated at 10.00/10 (previous run: 10.00/10, +0.00)
 

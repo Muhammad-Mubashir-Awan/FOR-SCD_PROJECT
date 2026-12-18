@@ -1,5 +1,5 @@
-........................................................................ [ 98%]
-.                                                                        [100%]
+........................................................................ [ 94%]
+....                                                                     [100%]
 ================================ tests coverage ================================
 _______________ coverage: platform linux, python 3.13.18-final-0 _______________
 
@@ -10,7 +10,7 @@ codelens/__main__.py                      4      4     0%
 codelens/analyzer/__init__.py             0      0   100%
 codelens/analyzer/config.py              36      0   100%
 codelens/analyzer/metrics.py             82      0   100%
-codelens/analyzer/rules.py              142      3    98%
+codelens/analyzer/rules.py              149      3    98%
 codelens/analyzer/smell_detector.py      19      0   100%
 codelens/analyzer/suggestions.py         17      0   100%
 codelens/cli/__init__.py                  0      0   100%
@@ -20,11 +20,11 @@ codelens/git_ops/__init__.py              0      0   100%
 codelens/git_ops/repo_manager.py         75      4    95%
 codelens/parser/__init__.py               0      0   100%
 codelens/parser/base.py                   9      0   100%
-codelens/parser/models.py               130      1    99%
+codelens/parser/models.py               130      0   100%
 codelens/parser/parser_factory.py        21      0   100%
-codelens/parser/python_parser.py        153     11    93%
+codelens/parser/python_parser.py        153      3    98%
 codelens/refactor/__init__.py             0      0   100%
-codelens/refactor/extract_method.py     172     14    92%
+codelens/refactor/extract_method.py     177     14    92%
 codelens/refactor/refactorer.py         101      2    98%
 codelens/refactor/rename.py              85      1    99%
 codelens/report/__init__.py               0      0   100%
@@ -33,5 +33,5 @@ codelens/uml/__init__.py                  0      0   100%
 codelens/uml/diagram_generator.py        46      9    80%
 codelens/uml/plantuml_writer.py          97      2    98%
 ---------------------------------------------------------
-TOTAL                                  1435     55    96%
-73 passed in 0.67s
+TOTAL                                  1447     46    97%
+76 passed in 1.56s

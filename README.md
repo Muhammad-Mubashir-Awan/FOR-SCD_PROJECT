@@ -21,6 +21,21 @@ codelens analyze https://github.com/xxh/xxh --render
 Output goes to `codelens_out/`: `report.txt`, `report.html`, `metrics.json`,
 `class_diagram.puml`, `package_diagram.puml` (+ `.png` with `--render`).
 
+## Screenshots
+
+Analysis of `github.com/xxh/xxh` (1,075 lines): metrics, ranked smells, diagram files.
+
+![analyze](docs/screenshots/01_analyze.png)
+
+Automated Rename with before/after metrics, undo, and a clean error for an invalid URL.
+
+![refactor](docs/screenshots/02_refactor_undo.png)
+
+Generated class diagram and package diagram (PlantUML):
+
+![class diagram](docs/screenshots/03_class_diagram.png)
+![package diagram](docs/screenshots/04_package_diagram.png)
+
 ## Commands
 
 | Command | Purpose |
@@ -49,5 +64,8 @@ Patterns: **Factory** (`ParserFactory`), **Strategy** (`SmellRule`), **Visitor**
 ```bash
 black --check . && pylint codelens && pytest --cov=codelens
 ```
+Test, coverage and Pylint output: `docs/coverage_output.txt`, `docs/pylint_output.txt`.
+Case study (xxh/xxh) before/after reports: `docs/case_study/`.
+
 Known limits: Python only; rename is name-based (not type-aware); Extract Method rejects blocks with
 `return`/`yield`/multi-line strings; private repositories are reported as an error, not cloned.

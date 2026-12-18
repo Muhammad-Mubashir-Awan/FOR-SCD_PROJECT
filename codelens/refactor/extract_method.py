@@ -211,13 +211,8 @@ class ExtractMethodRefactoring(RefactoringCommand):
                 )
         return params, outputs
 
-    # -- main --------------------------------------------------------------
-    def plan(self) -> Dict[Path, str]:
-        if not self.new_name.isidentifier():
-            raise RefactoringError(f"'{self.new_name}' is not a valid name")
-        source = self.file.read_text(encoding="utf-8")
-        tree = ast.parse(source)
-        lines = source.splitlines(keepends=True)
+    def _locate(self, tree: ast.Module):
+        """Find the target function and check that extraction is supported."""
         hit = _find_function(tree.body, self.function)
         if hit is None:
             raise RefactoringError(f"Function '{self.function}' not found")
@@ -230,6 +225,29 @@ class ExtractMethodRefactoring(RefactoringCommand):
         first_arg = func.args.args[0].arg if func.args.args else ""
         if owner is not None and first_arg != "self":
             raise RefactoringError("Only instance methods and functions are supported")
+        return func, owner
+
+    @staticmethod
+    def _reindent(block_lines: List[str], indent: str, body_indent: str) -> List[str]:
+        """Move the block from its old indentation to the new function body."""
+        result = []
+        for line in block_lines:
+            if not line.strip():
+                result.append(line)
+            elif line.startswith(indent):
+                result.append(body_indent + line[len(indent) :])
+            else:
+                raise RefactoringError("Inconsistent indentation in the block")
+        return result
+
+    # -- main --------------------------------------------------------------
+    def plan(self) -> Dict[Path, str]:  # pylint: disable=too-many-locals
+        if not self.new_name.isidentifier():
+            raise RefactoringError(f"'{self.new_name}' is not a valid name")
+        source = self.file.read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        lines = source.splitlines(keepends=True)
+        func, owner = self._locate(tree)
         is_method = owner is not None
 
         start, end = self._trim(lines)
@@ -241,14 +259,7 @@ class ExtractMethodRefactoring(RefactoringCommand):
         indent = lines[start - 1][: block[0].col_offset]
         func_indent = lines[func.lineno - 1][: func.col_offset]
         body_indent = lines[func.body[0].lineno - 1][: func.body[0].col_offset]
-        extracted = []
-        for line in lines[start - 1 : end]:
-            if not line.strip():
-                extracted.append(line)
-            elif line.startswith(indent):
-                extracted.append(body_indent + line[len(indent) :])
-            else:
-                raise RefactoringError("Inconsistent indentation in the block")
+        extracted = self._reindent(lines[start - 1 : end], indent, body_indent)
 
         signature = (["self"] if is_method else []) + params
         new_def = [f"{func_indent}def {self.new_name}({', '.join(signature)}):\n"]
@@ -259,16 +270,14 @@ class ExtractMethodRefactoring(RefactoringCommand):
         call = f"{target}({', '.join(params)})"
         if outputs:
             call = f"{', '.join(outputs)} = {call}"
-        call_line = f"{indent}{call}\n"
 
         gap = ["\n"] if owner is not None or func_indent else ["\n", "\n"]
-        func_end = func.end_lineno
         new_lines = (
             lines[: start - 1]
-            + [call_line]
-            + lines[end:func_end]
+            + [f"{indent}{call}\n"]
+            + lines[end : func.end_lineno]
             + gap
             + new_def
-            + lines[func_end:]
+            + lines[func.end_lineno :]
         )
         return {self.file: "".join(new_lines)}
