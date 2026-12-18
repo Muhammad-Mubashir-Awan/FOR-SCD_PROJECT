@@ -17,9 +17,11 @@ def load(path: Path):
 
 
 def write(tmp_path, text, name="m.py"):
-    (tmp_path / name).write_text(textwrap.dedent(text))
+    (tmp_path / name).write_text(
+        textwrap.dedent(text),
+        encoding="utf-8"
+    )
     return tmp_path / name
-
 
 def test_rename_function_across_files(tmp_path):
     write(tmp_path, "def calc(a):\n    return a\n\nprint(calc(1))\n", "a.py")
@@ -68,7 +70,9 @@ def test_rename_covers_attr_keyword_class_except_global(tmp_path):
 def test_rename_handles_non_ascii_lines(tmp_path):
     path = write(tmp_path, "s = 'é'; name = 1; print(name)\n")
     RenameRefactoring(tmp_path, "name", "label").execute()
-    assert path.read_text() == "s = 'é'; label = 1; print(label)\n"
+    assert path.read_text(encoding="utf-8") == (
+        "s = 'é'; label = 1; print(label)\n"
+    )
 
 
 @pytest.mark.parametrize(
