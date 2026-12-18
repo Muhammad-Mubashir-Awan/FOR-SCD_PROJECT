@@ -1,71 +1,140 @@
-# CodeLens Lite
 
-Command-line tool that clones a GitHub repository, analyzes its Python code and produces
-**UML diagrams** (PlantUML), a **smell and metrics report**, and **refactoring suggestions**,
-with two automated refactorings (Rename, Extract Method) that support undo.
+# CodeLens Lite — Software Construction & Development Project
 
-## Install (one command)
+CodeLens Lite is a Python command-line tool for analyzing Python repositories. It generates UML diagrams, code metrics, code-smell reports, and refactoring suggestions. It also supports automated Rename and Extract Method refactorings with undo functionality.
+
+## Features
+
+- Clone and analyze GitHub repositories or local folders.
+- Generate code metrics and ranked code-smell reports.
+- Generate UML class and package diagrams using PlantUML.
+- Suggest possible code refactorings.
+- Rename identifiers across a project.
+- Extract methods from existing code.
+- Undo the most recent refactoring, including across separate runs.
+
+## Installation
+
+Requires Python 3.10 or later and Git.
 
 ```bash
-pip install -e ".[dev]"      # Python 3.10+; no runtime dependencies, only git
+pip install -e ".[dev]"
 ```
 
-Optional: set `PLANTUML_JAR=/path/to/plantuml.jar` (needs Java + Graphviz) to also render PNGs.
+Optional: Set `PLANTUML_JAR` to the location of your PlantUML JAR file. Java and Graphviz are required for PNG rendering.
 
-## Run (one command)
+## Usage
+
+Analyze a repository:
 
 ```bash
 codelens analyze https://github.com/xxh/xxh --render
 ```
 
-Output goes to `codelens_out/`: `report.txt`, `report.html`, `metrics.json`,
-`class_diagram.puml`, `package_diagram.puml` (+ `.png` with `--render`).
+Output is generated in `codelens_out/`, including:
+
+- `report.txt`
+- `report.html`
+- `metrics.json`
+- `class_diagram.puml`
+- `package_diagram.puml`
+- PNG diagrams when rendering is enabled.
 
 ## Screenshots
 
-Analysis of `github.com/xxh/xxh` (1,075 lines): metrics, ranked smells, diagram files.
+Analysis output showing metrics, ranked code smells, and generated diagrams.
 
-![analyze](docs/screenshots/01_analyze.png)
+![Analysis](docs/screenshots/01_analyze.png)
 
-Automated Rename with before/after metrics, undo, and a clean error for an invalid URL.
+Rename refactoring, before-and-after metrics, undo functionality, and invalid URL handling.
 
-![refactor](docs/screenshots/02_refactor_undo.png)
+![Refactoring](docs/screenshots/02_refactor_undo.png)
 
-Generated class diagram and package diagram (PlantUML):
+Generated UML class diagram.
 
-![class diagram](docs/screenshots/03_class_diagram.png)
-![package diagram](docs/screenshots/04_package_diagram.png)
+![Class Diagram](docs/screenshots/03_class_diagram.png)
 
-## Commands
+Generated UML package diagram.
+
+![Package Diagram](docs/screenshots/04_package_diagram.png)
+
+## Available Commands
 
 | Command | Purpose |
 |---|---|
-| `codelens analyze <url-or-folder> [--out DIR] [--config FILE] [--render]` | full analysis |
-| `codelens clone <url> [--dest DIR]` / `pull <path>` / `branches <path>` | git helpers |
-| `codelens refactor rename <path> OLD NEW` | rename an identifier project-wide |
-| `codelens refactor extract <path> <file> <func or Class.method> START END NEWNAME` | Extract Method |
-| `codelens undo <path>` | revert the last refactoring (works across runs) |
+| `codelens analyze <url-or-folder> [--out DIR] [--config FILE] [--render]` | Analyze a repository |
+| `codelens clone <url> [--dest DIR]` | Clone a repository |
+| `codelens pull <path>` | Pull repository changes |
+| `codelens branches <path>` | List repository branches |
+| `codelens refactor rename <path> OLD NEW` | Rename an identifier |
+| `codelens refactor extract <path> <file> <func-or-Class.method> START END NEWNAME` | Extract a method |
+| `codelens undo <path>` | Undo the last refactoring |
 
-Thresholds can be set in a JSON file (`codelens.example.json`) or with
-`--max-method-lines --max-complexity --max-class-methods --max-class-loc --max-imports --duplicate-lines`.
-CLI options override the file.
+Configuration thresholds can be defined in `codelens.example.json` or supplied through CLI options:
+
+`--max-method-lines`, `--max-complexity`, `--max-class-methods`, `--max-class-loc`, `--max-imports`, and `--duplicate-lines`.
+
+CLI options override configuration-file values.
 
 ## Architecture
 
-```
-cli  ->  report, uml, refactor, analyzer, parser, git_ops
-refactor -> analyzer -> parser          uml -> parser          (no cycles)
-```
-Patterns: **Factory** (`ParserFactory`), **Strategy** (`SmellRule`), **Visitor** (`ModelVisitor`),
-**Command** (`RefactoringCommand`).
+```text
+cli -> report, uml, refactor, analyzer, parser, git_ops
 
-## Quality
+refactor -> analyzer -> parser
+uml -> parser
+```
+
+The project uses these design patterns:
+
+- **Factory:** `ParserFactory`
+- **Strategy:** `SmellRule`
+- **Visitor:** `ModelVisitor`
+- **Command:** `RefactoringCommand`
+
+## Quality Assurance
+
+Run the following commands to check the project:
 
 ```bash
-black --check . && pylint codelens && pytest --cov=codelens
+black --check .
+pylint codelens
+pytest --cov=codelens
 ```
-Test, coverage and Pylint output: `docs/coverage_output.txt`, `docs/pylint_output.txt`.
-Case study (xxh/xxh) before/after reports: `docs/case_study/`.
 
-Known limits: Python only; rename is name-based (not type-aware); Extract Method rejects blocks with
-`return`/`yield`/multi-line strings; private repositories are reported as an error, not cloned.
+Test and quality reports are available in:
+
+- `docs/coverage_output.txt`
+- `docs/pylint_output.txt`
+
+The case-study reports are stored in `docs/case_study/`.
+
+Run these checks in your own environment before claiming that the corresponding tools pass.
+
+## Known Limitations
+
+- Python projects only.
+- Rename is name-based and is not type-aware.
+- Extract Method rejects blocks containing `return`, `yield`, or multiline strings.
+- Private repositories are reported as errors rather than cloned.
+
+## Case Study
+
+The prepared case study uses `xxh/xxh` as the target repository for analysis and refactoring.
+
+Instructor approval for using this repository must be obtained and recorded before submission.
+
+## Team Workflow and Verification
+
+1. Import and verify the complete source tree.
+2. Run tests and the CI workflow.
+3. Resolve failures before merging changes.
+4. Configure appropriate branch protection and review rules.
+5. Use genuine issues and pull requests for substantive changes.
+6. Obtain actual team-member reviews through their own GitHub accounts.
+7. Create a release only after the project has been verified.
+8. Record instructor approval for the selected case study.
+
+## Project Integrity
+
+CI success, branch protection, pull-request reviews, teammate contributions, release publication, and instructor approval should only be claimed when they are actually completed and verifiable in this repository.
