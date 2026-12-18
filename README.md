@@ -1,2 +1,2 @@
 # FOR-SCD_PROJECT
-This is about my final semister project for "SCD" subject.
+This is about my semister  project for "SCD" subject.
