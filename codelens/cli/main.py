@@ -31,6 +31,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="codelens", description="Analyze Python repositories and refactor them."
     )
+    parser.add_argument("--version", action="version", version="CodeLens Lite 1.0.0")
     sub = parser.add_subparsers(dest="command", required=True)
 
     analyze = sub.add_parser("analyze", help="clone/analyze a repo, write the report")
