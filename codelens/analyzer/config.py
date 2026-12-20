@@ -7,7 +7,6 @@ from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 from typing import Any, Mapping, TypeAlias, cast
 
-
 ThresholdOverrides: TypeAlias = Mapping[str, int | None]
 
 
@@ -47,9 +46,7 @@ class Thresholds:
         unknown = set(data) - known
 
         if unknown:
-            raise ConfigError(
-                f"Unknown config keys: {', '.join(sorted(unknown))}"
-            )
+            raise ConfigError(f"Unknown config keys: {', '.join(sorted(unknown))}")
 
         return cls(**cast(dict[str, int], data))
 

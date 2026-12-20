@@ -220,9 +220,7 @@ class DuplicateCodeRule(SmellRule):
                 first = run[0]
                 count = run[-1] - first + size
 
-                p_mod, p_idx = self._partner(
-                    windows[found[first]], mod, first, size
-                )
+                p_mod, p_idx = self._partner(windows[found[first]], mod, first, size)
 
                 line = lines[mod][first][0]
                 other = f"{p_mod}:{lines[p_mod][p_idx][0]}"

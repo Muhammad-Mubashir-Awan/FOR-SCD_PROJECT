@@ -207,3 +207,9 @@ def test_cli_refactor_undo_and_git(tmp_path, capsys):
 
 def test_cli_clone_error(tmp_path, capsys):
     assert cli.main(["clone", "nonsense", "--dest", str(tmp_path / "d")]) == 2
+
+
+def test_version_flag(capsys):
+    with pytest.raises(SystemExit):
+        cli.main(["--version"])
+    assert "1.0.0" in capsys.readouterr().out

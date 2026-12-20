@@ -13,7 +13,6 @@ from codelens.parser.models import (
     ProjectModel,
 )
 
-
 MetricSummary: TypeAlias = dict[str, int | float]
 
 
@@ -164,7 +163,4 @@ def compare_metrics(
     old = before.summary()
     new = after.summary()
 
-    return [
-        ComparisonRow(metric=key, before=old[key], after=new[key])
-        for key in old
-    ]
+    return [ComparisonRow(metric=key, before=old[key], after=new[key]) for key in old]
