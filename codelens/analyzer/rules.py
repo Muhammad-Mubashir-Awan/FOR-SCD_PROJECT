@@ -5,10 +5,13 @@ from __future__ import annotations
 import re
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from typing import Dict, List, Set, Tuple
 
 from codelens.analyzer.config import Thresholds
-from codelens.parser.models import ModuleInfo, ProjectModel
+from codelens.parser.models import (
+    MethodInfo,
+    ModuleInfo,
+    ProjectModel,
+)
 
 LONG_METHOD = "Long Method"
 GOD_CLASS = "God Class"
@@ -28,8 +31,8 @@ class Smell:
     path: str
     line: int
     message: str
-    value: float  # measured value
-    limit: float  # configured threshold
+    value: float
+    limit: float
 
     @property
     def severity(self) -> float:
@@ -46,7 +49,7 @@ class SmellRule(ABC):
         self.thresholds = thresholds
 
     @abstractmethod
-    def check(self, project: ProjectModel) -> List[Smell]:
+    def check(self, project: ProjectModel) -> list[Smell]:
         """Return every smell of this kind found in ``project``."""
 
 
@@ -62,9 +65,9 @@ class LongMethodRule(SmellRule):
 
     name = LONG_METHOD
 
-    def check(self, project: ProjectModel) -> List[Smell]:
+    def check(self, project: ProjectModel) -> list[Smell]:
         limits = self.thresholds
-        smells = []
+        smells: list[Smell] = []
         for method in project.all_methods():
             path = _path_of(project, method.module)
             if method.lines > limits.max_method_lines:
@@ -100,9 +103,9 @@ class GodClassRule(SmellRule):
 
     name = GOD_CLASS
 
-    def check(self, project: ProjectModel) -> List[Smell]:
+    def check(self, project: ProjectModel) -> list[Smell]:
         limits = self.thresholds
-        smells = []
+        smells: list[Smell] = []
         for cls in project.all_classes():
             path = _path_of(project, cls.module)
             if len(cls.methods) > limits.max_class_methods:
@@ -138,9 +141,9 @@ class HighCouplingRule(SmellRule):
 
     name = HIGH_COUPLING
 
-    def check(self, project: ProjectModel) -> List[Smell]:
+    def check(self, project: ProjectModel) -> list[Smell]:
         limit = self.thresholds.max_imports
-        smells = []
+        smells: list[Smell] = []
         for module in project.modules:
             count = len(project.dependencies(module))
             if count > limit:
@@ -158,9 +161,9 @@ class HighCouplingRule(SmellRule):
         return smells
 
 
-def normalize_lines(module: ModuleInfo) -> List[Tuple[int, str]]:
+def normalize_lines(module: ModuleInfo) -> list[tuple[int, str]]:
     """Strip comments, blanks, imports and trivial lines; return (lineno, text)."""
-    result = []
+    result: list[tuple[int, str]] = []
     for number, raw in enumerate(module.source_lines, start=1):
         text = " ".join(raw.split())
         if not text or text.startswith("#"):
@@ -178,14 +181,14 @@ class DuplicateCodeRule(SmellRule):
 
     name = DUPLICATE_CODE
 
-    def check(self, project: ProjectModel) -> List[Smell]:
+    def check(self, project: ProjectModel) -> list[Smell]:
         return self._block_duplicates(project) + self._ast_duplicates(project)
 
-    def _block_duplicates(self, project: ProjectModel) -> List[Smell]:
+    def _block_duplicates(self, project: ProjectModel) -> list[Smell]:
         size = self.thresholds.duplicate_block_lines
         lines, windows = self._index_windows(project, size)
         starts = self._duplicate_starts(windows, size)
-        smells = []
+        smells: list[Smell] = []
         for mod, found in starts.items():
             for run in _runs(sorted(found)):
                 first = run[0]
@@ -207,10 +210,15 @@ class DuplicateCodeRule(SmellRule):
         return smells
 
     @staticmethod
-    def _index_windows(project: ProjectModel, size: int):
+    def _index_windows(
+        project: ProjectModel, size: int
+    ) -> tuple[
+        dict[str, list[tuple[int, str]]],
+        dict[str, list[tuple[str, int]]],
+    ]:
         """Hash every window of ``size`` normalized lines of every module."""
-        lines: Dict[str, List[Tuple[int, str]]] = {}
-        windows: Dict[str, List[Tuple[str, int]]] = {}
+        lines: dict[str, list[tuple[int, str]]] = {}
+        windows: dict[str, list[tuple[str, int]]] = {}
         for module in project.modules:
             norm = normalize_lines(module)
             lines[module.name] = norm
@@ -220,9 +228,12 @@ class DuplicateCodeRule(SmellRule):
         return lines, windows
 
     @staticmethod
-    def _duplicate_starts(windows, size: int) -> Dict[str, Dict[int, str]]:
+    def _duplicate_starts(
+        windows: dict[str, list[tuple[str, int]]],
+        size: int,
+    ) -> dict[str, dict[int, str]]:
         """Window starts that have an identical, non-overlapping partner."""
-        starts: Dict[str, Dict[int, str]] = {}
+        starts: dict[str, dict[int, str]] = {}
         for key, places in windows.items():
             for mod, idx in places:
                 if any(m != mod or abs(i - idx) >= size for m, i in places):
@@ -230,19 +241,24 @@ class DuplicateCodeRule(SmellRule):
         return starts
 
     @staticmethod
-    def _partner(places, mod, idx, size) -> Tuple[str, int]:
+    def _partner(
+        places: list[tuple[str, int]],
+        mod: str,
+        idx: int,
+        size: int,
+    ) -> tuple[str, int]:
         for other_mod, other_idx in places:
             if other_mod != mod or abs(other_idx - idx) >= size:
                 return other_mod, other_idx
-        return mod, idx  # pragma: no cover - callers guarantee a partner
+        return mod, idx
 
-    def _ast_duplicates(self, project: ProjectModel) -> List[Smell]:
+    def _ast_duplicates(self, project: ProjectModel) -> list[Smell]:
         minimum = max(self.thresholds.duplicate_block_lines - 1, 2)
-        groups: Dict[str, list] = {}
+        groups: dict[str, list[MethodInfo]] = {}
         for method in project.all_methods():
             if method.lines >= minimum and method.name != "__init__":
                 groups.setdefault(method.fingerprint, []).append(method)
-        smells = []
+        smells: list[Smell] = []
         for members in groups.values():
             if len(members) < 2:
                 continue
@@ -262,10 +278,10 @@ class DuplicateCodeRule(SmellRule):
         return smells
 
 
-def _runs(numbers: List[int]) -> List[List[int]]:
+def _runs(numbers: list[int]) -> list[list[int]]:
     """Group a sorted list of ints into runs of consecutive values."""
-    runs: List[List[int]] = []
-    seen: Set[int] = set()
+    runs: list[list[int]] = []
+    seen: set[int] = set()
     for number in numbers:
         if number in seen:
             continue
