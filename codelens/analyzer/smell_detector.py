@@ -24,18 +24,20 @@ class SmellDetector:
 
     @classmethod
     def default(
-        cls, thresholds: Thresholds | None = None
+        cls,
+        thresholds: Thresholds | None = None,
     ) -> SmellDetector:
         """Detector with the four mandatory rules."""
         limits = thresholds if thresholds is not None else Thresholds()
-        return cls(
-            [
-                LongMethodRule(limits),
-                GodClassRule(limits),
-                HighCouplingRule(limits),
-                DuplicateCodeRule(limits),
-            ]
-        )
+
+        default_rules: list[SmellRule] = [
+            LongMethodRule(limits),
+            GodClassRule(limits),
+            HighCouplingRule(limits),
+            DuplicateCodeRule(limits),
+        ]
+
+        return cls(default_rules)
 
     def register(self, rule: SmellRule) -> None:
         """Plug in an additional rule without changing the detector."""
