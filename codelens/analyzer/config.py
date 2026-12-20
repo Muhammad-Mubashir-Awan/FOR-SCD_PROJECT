@@ -28,6 +28,7 @@ class Thresholds:
     def __post_init__(self) -> None:
         for item in fields(self):
             value = getattr(self, item.name)
+
             if not isinstance(value, int) or isinstance(value, bool) or value < 1:
                 raise ConfigError(f"{item.name} must be a positive integer")
 
@@ -35,7 +36,7 @@ class Thresholds:
     def from_file(cls, path: Path) -> Thresholds:
         """Load thresholds from a JSON file; missing keys keep their default."""
         try:
-            data: Any = json.loads(path.read_text(encoding="utf-8"))
+            data: Any = json.loads(Path(path).read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError) as exc:
             raise ConfigError(f"Cannot read config {path}: {exc}") from exc
 
@@ -53,7 +54,9 @@ class Thresholds:
     def with_overrides(self, overrides: ThresholdOverrides) -> Thresholds:
         """Return a copy where every non-None override replaces the value."""
         values = asdict(self)
+
         values.update(
             {key: value for key, value in overrides.items() if value is not None}
         )
+
         return Thresholds(**values)
