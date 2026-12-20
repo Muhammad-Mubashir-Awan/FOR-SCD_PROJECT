@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
-from typing import Dict, List
+from typing import Any
 
 from codelens.parser.models import (
     ClassInfo,
@@ -43,9 +43,8 @@ class ProjectMetrics:
     classes: int = 0
     methods: int = 0
     skipped_files: int = 0
-    method_metrics: List[MethodMetric] = field(default_factory=list)
-    module_metrics: List[ModuleMetric] = field(default_factory=list)
-
+method_metrics: list[MethodMetric] = field(default_factory=list)
+module_metrics: list[ModuleMetric] = field(default_factory=list)
     @property
     def average_complexity(self) -> float:
         """Mean cyclomatic complexity over all methods."""
@@ -67,7 +66,7 @@ class ProjectMetrics:
         total = sum(m.coupling for m in self.module_metrics)
         return round(total / len(self.module_metrics), 2)
 
-    def summary(self) -> Dict[str, float]:
+    def summary(self) -> dict[str, int | float]:
         """Headline numbers used in reports and before/after comparisons."""
         return {
             "Lines of code": self.total_loc,
@@ -79,8 +78,8 @@ class ProjectMetrics:
             "Average coupling": self.average_coupling,
         }
 
-    def to_dict(self) -> dict:
-        """JSON-friendly representation."""
+        def to_dict(self) -> dict[str, Any]:     
+            """JSON-friendly representation."""
         data = asdict(self)
         data["summary"] = self.summary()
         return data
@@ -142,7 +141,6 @@ class ComparisonRow:
 
 def compare_metrics(
     before: ProjectMetrics, after: ProjectMetrics
-) -> List[ComparisonRow]:
-    """Build a before/after comparison of the headline metrics."""
+) -> list[ComparisonRow]:    """Build a before/after comparison of the headline metrics."""
     old, new = before.summary(), after.summary()
     return [ComparisonRow(key, old[key], new[key]) for key in old]
