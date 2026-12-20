@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
-from typing import Any
+from typing import Any, TypeAlias
 
 from codelens.parser.models import (
     ClassInfo,
@@ -12,6 +12,9 @@ from codelens.parser.models import (
     ModuleInfo,
     ProjectModel,
 )
+
+
+MetricSummary: TypeAlias = dict[str, int | float]
 
 
 @dataclass
@@ -51,23 +54,28 @@ class ProjectMetrics:
         """Mean cyclomatic complexity over all methods."""
         if not self.method_metrics:
             return 0.0
-        total = sum(m.complexity for m in self.method_metrics)
+
+        total = sum(metric.complexity for metric in self.method_metrics)
         return round(total / len(self.method_metrics), 2)
 
     @property
     def max_complexity(self) -> int:
         """Highest cyclomatic complexity of any method."""
-        return max((m.complexity for m in self.method_metrics), default=0)
+        return max(
+            (metric.complexity for metric in self.method_metrics),
+            default=0,
+        )
 
     @property
     def average_coupling(self) -> float:
         """Mean module coupling."""
         if not self.module_metrics:
             return 0.0
-        total = sum(m.coupling for m in self.module_metrics)
+
+        total = sum(metric.coupling for metric in self.module_metrics)
         return round(total / len(self.module_metrics), 2)
 
-    def summary(self) -> dict[str, int | float]:
+    def summary(self) -> MetricSummary:
         """Headline numbers used in reports and before/after comparisons."""
         return {
             "Lines of code": self.total_loc,
@@ -92,7 +100,7 @@ class MetricsVisitor(ModelVisitor):
     def __init__(self, project: ProjectModel) -> None:
         self.project = project
         self.result = ProjectMetrics(skipped_files=len(project.skipped))
-        self._current: ModuleMetric = ModuleMetric("", 0, 0, 0, 0)
+        self._current = ModuleMetric("", 0, 0, 0, 0)
 
     def visit_project(self, project: ProjectModel) -> None:
         super().visit_project(project)
@@ -100,7 +108,11 @@ class MetricsVisitor(ModelVisitor):
 
     def visit_module(self, module: ModuleInfo) -> None:
         self._current = ModuleMetric(
-            module.name, module.loc, 0, 0, len(self.project.dependencies(module))
+            name=module.name,
+            loc=module.loc,
+            classes=0,
+            methods=0,
+            coupling=len(self.project.dependencies(module)),
         )
         self.result.module_metrics.append(self._current)
         self.result.total_loc += module.loc
@@ -115,7 +127,11 @@ class MetricsVisitor(ModelVisitor):
         self.result.methods += 1
         self._current.methods += 1
         self.result.method_metrics.append(
-            MethodMetric(method.qualified_name, method.lines, method.complexity)
+            MethodMetric(
+                qualified_name=method.qualified_name,
+                lines=method.lines,
+                complexity=method.complexity,
+            )
         )
 
 
@@ -141,8 +157,14 @@ class ComparisonRow:
 
 
 def compare_metrics(
-    before: ProjectMetrics, after: ProjectMetrics
+    before: ProjectMetrics,
+    after: ProjectMetrics,
 ) -> list[ComparisonRow]:
     """Build a before/after comparison of the headline metrics."""
-    old, new = before.summary(), after.summary()
-    return [ComparisonRow(key, old[key], new[key]) for key in old]
+    old = before.summary()
+    new = after.summary()
+
+    return [
+        ComparisonRow(metric=key, before=old[key], after=new[key])
+        for key in old
+    ]
