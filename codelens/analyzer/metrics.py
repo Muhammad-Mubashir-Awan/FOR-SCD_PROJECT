@@ -31,7 +31,7 @@ class ModuleMetric:
     loc: int
     classes: int
     methods: int
-    coupling: int  # number of distinct modules this module imports
+    coupling: int
 
 
 @dataclass
@@ -43,8 +43,9 @@ class ProjectMetrics:
     classes: int = 0
     methods: int = 0
     skipped_files: int = 0
-method_metrics: list[MethodMetric] = field(default_factory=list)
-module_metrics: list[ModuleMetric] = field(default_factory=list)
+    method_metrics: list[MethodMetric] = field(default_factory=list)
+    module_metrics: list[ModuleMetric] = field(default_factory=list)
+
     @property
     def average_complexity(self) -> float:
         """Mean cyclomatic complexity over all methods."""
@@ -78,8 +79,8 @@ module_metrics: list[ModuleMetric] = field(default_factory=list)
             "Average coupling": self.average_coupling,
         }
 
-        def to_dict(self) -> dict[str, Any]:     
-            """JSON-friendly representation."""
+    def to_dict(self) -> dict[str, Any]:
+        """JSON-friendly representation."""
         data = asdict(self)
         data["summary"] = self.summary()
         return data
@@ -141,6 +142,7 @@ class ComparisonRow:
 
 def compare_metrics(
     before: ProjectMetrics, after: ProjectMetrics
-) -> list[ComparisonRow]:    """Build a before/after comparison of the headline metrics."""
+) -> list[ComparisonRow]:
+    """Build a before/after comparison of the headline metrics."""
     old, new = before.summary(), after.summary()
     return [ComparisonRow(key, old[key], new[key]) for key in old]
