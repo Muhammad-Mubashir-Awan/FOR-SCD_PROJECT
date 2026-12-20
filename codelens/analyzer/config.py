@@ -5,7 +5,10 @@ from __future__ import annotations
 import json
 from dataclasses import asdict, dataclass, fields
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Mapping, TypeAlias, cast
+
+
+ThresholdOverrides: TypeAlias = Mapping[str, int | None]
 
 
 class ConfigError(ValueError):
@@ -30,22 +33,30 @@ class Thresholds:
                 raise ConfigError(f"{item.name} must be a positive integer")
 
     @classmethod
-    def from_file(cls, path: Path) -> "Thresholds":
+    def from_file(cls, path: Path) -> Thresholds:
         """Load thresholds from a JSON file; missing keys keep their default."""
         try:
-            data = json.loads(Path(path).read_text(encoding="utf-8"))
+            data: Any = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError) as exc:
             raise ConfigError(f"Cannot read config {path}: {exc}") from exc
+
         if not isinstance(data, dict):
             raise ConfigError("Config file must contain a JSON object")
-        known = {f.name for f in fields(cls)}
-        unknown = set(data) - known
-        if unknown:
-            raise ConfigError(f"Unknown config keys: {', '.join(sorted(unknown))}")
-        return cls(**data)
 
-    def with_overrides(self, overrides: Dict[str, Optional[int]]) -> "Thresholds":
+        known = {item.name for item in fields(cls)}
+        unknown = set(data) - known
+
+        if unknown:
+            raise ConfigError(
+                f"Unknown config keys: {', '.join(sorted(unknown))}"
+            )
+
+        return cls(**cast(dict[str, int], data))
+
+    def with_overrides(self, overrides: ThresholdOverrides) -> Thresholds:
         """Return a copy where every non-None override replaces the value."""
-        values: Dict[str, Any] = asdict(self)
-        values.update({k: v for k, v in overrides.items() if v is not None})
+        values = asdict(self)
+        values.update(
+            {key: value for key, value in overrides.items() if value is not None}
+        )
         return Thresholds(**values)
