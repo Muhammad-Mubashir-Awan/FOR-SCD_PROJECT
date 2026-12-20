@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+from typing import TypeAlias
 
 from codelens.analyzer.config import Thresholds
 from codelens.parser.models import (
@@ -12,6 +13,13 @@ from codelens.parser.models import (
     ModuleInfo,
     ProjectModel,
 )
+
+LineEntry: TypeAlias = tuple[int, str]
+ModuleLines: TypeAlias = dict[str, list[LineEntry]]
+WindowLocation: TypeAlias = tuple[str, int]
+WindowIndex: TypeAlias = dict[str, list[WindowLocation]]
+DuplicateStarts: TypeAlias = dict[str, dict[int, str]]
+ConsecutiveRuns: TypeAlias = list[list[int]]
 
 LONG_METHOD = "Long Method"
 GOD_CLASS = "God Class"
@@ -43,7 +51,7 @@ class Smell:
 class SmellRule(ABC):
     """Strategy interface: one rule finds one kind of smell."""
 
-    name = "smell"
+    name: str = "smell"
 
     def __init__(self, thresholds: Thresholds) -> None:
         self.thresholds = thresholds
@@ -68,8 +76,10 @@ class LongMethodRule(SmellRule):
     def check(self, project: ProjectModel) -> list[Smell]:
         limits = self.thresholds
         smells: list[Smell] = []
+
         for method in project.all_methods():
             path = _path_of(project, method.module)
+
             if method.lines > limits.max_method_lines:
                 smells.append(
                     Smell(
@@ -82,6 +92,7 @@ class LongMethodRule(SmellRule):
                         limits.max_method_lines,
                     )
                 )
+
             if method.complexity > limits.max_complexity:
                 smells.append(
                     Smell(
@@ -95,6 +106,7 @@ class LongMethodRule(SmellRule):
                         limits.max_complexity,
                     )
                 )
+
         return smells
 
 
@@ -106,8 +118,10 @@ class GodClassRule(SmellRule):
     def check(self, project: ProjectModel) -> list[Smell]:
         limits = self.thresholds
         smells: list[Smell] = []
+
         for cls in project.all_classes():
             path = _path_of(project, cls.module)
+
             if len(cls.methods) > limits.max_class_methods:
                 smells.append(
                     Smell(
@@ -121,6 +135,7 @@ class GodClassRule(SmellRule):
                         limits.max_class_methods,
                     )
                 )
+
             if cls.lines > limits.max_class_loc:
                 smells.append(
                     Smell(
@@ -133,6 +148,7 @@ class GodClassRule(SmellRule):
                         limits.max_class_loc,
                     )
                 )
+
         return smells
 
 
@@ -144,8 +160,10 @@ class HighCouplingRule(SmellRule):
     def check(self, project: ProjectModel) -> list[Smell]:
         limit = self.thresholds.max_imports
         smells: list[Smell] = []
+
         for module in project.modules:
             count = len(project.dependencies(module))
+
             if count > limit:
                 smells.append(
                     Smell(
@@ -158,21 +176,28 @@ class HighCouplingRule(SmellRule):
                         limit,
                     )
                 )
+
         return smells
 
 
-def normalize_lines(module: ModuleInfo) -> list[tuple[int, str]]:
+def normalize_lines(module: ModuleInfo) -> list[LineEntry]:
     """Strip comments, blanks, imports and trivial lines; return (lineno, text)."""
-    result: list[tuple[int, str]] = []
+    result: list[LineEntry] = []
+
     for number, raw in enumerate(module.source_lines, start=1):
         text = " ".join(raw.split())
+
         if not text or text.startswith("#"):
             continue
+
         if text.startswith(("import ", "from ")) or text in _TRIVIAL_LINES:
             continue
+
         if _NO_WORDS.match(text):
             continue
+
         result.append((number, text))
+
     return result
 
 
@@ -189,13 +214,19 @@ class DuplicateCodeRule(SmellRule):
         lines, windows = self._index_windows(project, size)
         starts = self._duplicate_starts(windows, size)
         smells: list[Smell] = []
+
         for mod, found in starts.items():
             for run in _runs(sorted(found)):
                 first = run[0]
                 count = run[-1] - first + size
-                p_mod, p_idx = self._partner(windows[found[first]], mod, first, size)
+
+                p_mod, p_idx = self._partner(
+                    windows[found[first]], mod, first, size
+                )
+
                 line = lines[mod][first][0]
                 other = f"{p_mod}:{lines[p_mod][p_idx][0]}"
+
                 smells.append(
                     Smell(
                         DUPLICATE_CODE,
@@ -207,62 +238,75 @@ class DuplicateCodeRule(SmellRule):
                         size,
                     )
                 )
+
         return smells
 
     @staticmethod
     def _index_windows(
-        project: ProjectModel, size: int
-    ) -> tuple[
-        dict[str, list[tuple[int, str]]],
-        dict[str, list[tuple[str, int]]],
-    ]:
+        project: ProjectModel,
+        size: int,
+    ) -> tuple[ModuleLines, WindowIndex]:
         """Hash every window of ``size`` normalized lines of every module."""
-        lines: dict[str, list[tuple[int, str]]] = {}
-        windows: dict[str, list[tuple[str, int]]] = {}
+        lines: ModuleLines = {}
+        windows: WindowIndex = {}
+
         for module in project.modules:
             norm = normalize_lines(module)
             lines[module.name] = norm
+
             for idx in range(len(norm) - size + 1):
-                key = "\n".join(t for _, t in norm[idx : idx + size])
+                key = "\n".join(text for _, text in norm[idx : idx + size])
                 windows.setdefault(key, []).append((module.name, idx))
+
         return lines, windows
 
     @staticmethod
     def _duplicate_starts(
-        windows: dict[str, list[tuple[str, int]]],
+        windows: WindowIndex,
         size: int,
-    ) -> dict[str, dict[int, str]]:
+    ) -> DuplicateStarts:
         """Window starts that have an identical, non-overlapping partner."""
-        starts: dict[str, dict[int, str]] = {}
+        starts: DuplicateStarts = {}
+
         for key, places in windows.items():
             for mod, idx in places:
-                if any(m != mod or abs(i - idx) >= size for m, i in places):
+                if any(
+                    other_mod != mod or abs(other_idx - idx) >= size
+                    for other_mod, other_idx in places
+                ):
                     starts.setdefault(mod, {})[idx] = key
+
         return starts
 
     @staticmethod
     def _partner(
-        places: list[tuple[str, int]],
+        places: list[WindowLocation],
         mod: str,
         idx: int,
         size: int,
-    ) -> tuple[str, int]:
+    ) -> WindowLocation:
         for other_mod, other_idx in places:
             if other_mod != mod or abs(other_idx - idx) >= size:
                 return other_mod, other_idx
+
         return mod, idx
 
     def _ast_duplicates(self, project: ProjectModel) -> list[Smell]:
         minimum = max(self.thresholds.duplicate_block_lines - 1, 2)
         groups: dict[str, list[MethodInfo]] = {}
+
         for method in project.all_methods():
             if method.lines >= minimum and method.name != "__init__":
                 groups.setdefault(method.fingerprint, []).append(method)
+
         smells: list[Smell] = []
+
         for members in groups.values():
             if len(members) < 2:
                 continue
+
             first = members[0]
+
             for other in members[1:]:
                 smells.append(
                     Smell(
@@ -275,19 +319,24 @@ class DuplicateCodeRule(SmellRule):
                         minimum,
                     )
                 )
+
         return smells
 
 
-def _runs(numbers: list[int]) -> list[list[int]]:
+def _runs(numbers: list[int]) -> ConsecutiveRuns:
     """Group a sorted list of ints into runs of consecutive values."""
-    runs: list[list[int]] = []
+    runs: ConsecutiveRuns = []
     seen: set[int] = set()
+
     for number in numbers:
         if number in seen:
             continue
+
         seen.add(number)
+
         if runs and runs[-1][-1] == number - 1:
             runs[-1].append(number)
         else:
             runs.append([number])
+
     return runs
