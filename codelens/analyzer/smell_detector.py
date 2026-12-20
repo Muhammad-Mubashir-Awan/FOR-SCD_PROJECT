@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Iterable, List
+from collections.abc import Iterable
 
 from codelens.analyzer.config import Thresholds
 from codelens.analyzer.rules import (
@@ -20,12 +20,14 @@ class SmellDetector:
     """Context of the Strategy pattern: it does not know any concrete rule."""
 
     def __init__(self, rules: Iterable[SmellRule] = ()) -> None:
-        self.rules: List[SmellRule] = list(rules)
+        self.rules: list[SmellRule] = list(rules)
 
     @classmethod
-    def default(cls, thresholds: Thresholds = None) -> "SmellDetector":
+    def default(
+        cls, thresholds: Thresholds | None = None
+    ) -> SmellDetector:
         """Detector with the four mandatory rules."""
-        limits = thresholds or Thresholds()
+        limits = thresholds if thresholds is not None else Thresholds()
         return cls(
             [
                 LongMethodRule(limits),
@@ -39,9 +41,18 @@ class SmellDetector:
         """Plug in an additional rule without changing the detector."""
         self.rules.append(rule)
 
-    def detect(self, project: ProjectModel) -> List[Smell]:
+    def detect(self, project: ProjectModel) -> list[Smell]:
         """Run all rules; the most severe smells come first."""
-        found: List[Smell] = []
+        found: list[Smell] = []
+
         for rule in self.rules:
             found.extend(rule.check(project))
-        return sorted(found, key=lambda s: (-s.severity, s.kind, s.location))
+
+        return sorted(
+            found,
+            key=lambda smell: (
+                -smell.severity,
+                smell.kind,
+                smell.location,
+            ),
+        )
