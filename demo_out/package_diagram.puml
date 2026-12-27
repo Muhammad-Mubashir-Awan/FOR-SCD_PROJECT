@@ -1,0 +1,11 @@
+@startuml
+skinparam packageStyle rectangle
+package "xde.tests.xonsh" as pkg_xde_tests_xonsh {
+  [test_env] as mod_xde_tests_xonsh_test_env
+}
+package "xxh.xxh_xxh" as pkg_xxh_xxh_xxh {
+  [__init__] as mod_xxh_xxh_xxh
+  [shell] as mod_xxh_xxh_xxh_shell
+  [xxh] as mod_xxh_xxh_xxh_xxh
+}
+@enduml

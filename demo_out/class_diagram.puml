@@ -1,0 +1,71 @@
+@startuml
+hide empty members
+skinparam classAttributeIconSize 0
+class "xxh" as xxh_xxh_xxh_xxh_xxh {
+  +package_dir_path
+  +url_xxh_github
+  +url_xxh_plugins_search
+  +ssh_command
+  +use_et
+  +scp_command
+  +local_xxh_home
+  +config_file
+  +host_xxh_home
+  +shell
+  +short_shell_name
+  +build_file_exts
+  +url
+  +hostname
+  +ssh_arguments
+  +et_arguments
+  +ssh_arg_v
+  +et_arg_v
+  +sshpass
+  +use_pexpect
+  +pexpect_timeout
+  #_password
+  #_verbose
+  #_vverbose
+  +quiet
+  +supported_xxh_packages
+  +supported_source_types
+  +supported_xxh_packages_regex
+  +supported_source_types_regex
+  +package_name_regex
+  +destination_exists
+  +local
+  +vverbose
+  +verbose
+  +password
+  +__init__()
+  +S()
+  +SC()
+  +eprint()
+  +eeprint()
+  +get_config_filepath()
+  +get_current_shell()
+  +stripunquote(s)
+  +get_xxh_env()
+  +pssh(cmd, accept_host, host_password, key_password)
+  +password()
+  +password(password)
+  +verbose()
+  +verbose(value)
+  +vverbose()
+  +vverbose(value)
+  +parse_destination(destination)
+  +get_case_sensitive_hostname(url)
+  +get_host_info()
+  +prepare_env_args(envs, to_base64)
+  +b64e(s)
+  +create_xxh_env()
+  +d2F0Y2ggLW4uMiB4eGggLWg()
+  +package_parse_name(package_name)
+  +packages_install(packages, kernel, arch)
+  +packages_remove(packages)
+  +packages_reinstall(packages)
+  +packages_list(packages)
+  +package_subdir(name)
+  +main()
+}
+@enduml
