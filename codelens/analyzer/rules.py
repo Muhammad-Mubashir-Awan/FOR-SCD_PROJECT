@@ -25,6 +25,7 @@ LONG_METHOD = "Long Method"
 GOD_CLASS = "God Class"
 HIGH_COUPLING = "High Coupling"
 DUPLICATE_CODE = "Duplicate Code"
+MIN_DUPLICATE_LINES = 2
 
 _TRIVIAL_LINES = {"else:", "try:", "finally:", "pass", "continue", "break", "return"}
 _NO_WORDS = re.compile(r"^\W*$")
@@ -290,7 +291,7 @@ class DuplicateCodeRule(SmellRule):
         return mod, idx
 
     def _ast_duplicates(self, project: ProjectModel) -> list[Smell]:
-        minimum = max(self.thresholds.duplicate_block_lines - 1, 2)
+        minimum = max(self.thresholds.duplicate_block_lines - 1, MIN_DUPLICATE_LINES)
         groups: dict[str, list[MethodInfo]] = {}
 
         for method in project.all_methods():
