@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Iterable, List
+from typing import TypeAlias
 
 from codelens.analyzer.rules import (
     DUPLICATE_CODE,
@@ -13,8 +14,10 @@ from codelens.analyzer.rules import (
     Smell,
 )
 
+AdviceDetails: TypeAlias = tuple[str, str, float]
+
 # kind -> (technique, advice, weight). Weight reflects how much a fix usually helps.
-_ADVICE = {
+_ADVICE: dict[str, AdviceDetails] = {
     LONG_METHOD: (
         "Extract Method",
         "Move cohesive blocks into small, well-named methods.",
@@ -37,6 +40,12 @@ _ADVICE = {
     ),
 }
 
+_DEFAULT_ADVICE: AdviceDetails = (
+    "Review manually",
+    "Inspect this code.",
+    1.0,
+)
+
 
 @dataclass(frozen=True)
 class Suggestion:
@@ -48,14 +57,25 @@ class Suggestion:
     impact: float
 
 
-def suggest(smells: Iterable[Smell]) -> List[Suggestion]:
+def suggest(smells: Iterable[Smell]) -> list[Suggestion]:
     """Create suggestions, highest estimated impact first."""
-    result = []
+    result: list[Suggestion] = []
+
     for smell in smells:
         technique, advice, weight = _ADVICE.get(
-            smell.kind, ("Review manually", "Inspect this code.", 1.0)
+            smell.kind,
+            _DEFAULT_ADVICE,
         )
+
+        impact = round(smell.severity * weight, 2)
+
         result.append(
-            Suggestion(smell, technique, advice, round(smell.severity * weight, 2))
+            Suggestion(
+                smell=smell,
+                technique=technique,
+                advice=advice,
+                impact=impact,
+            )
         )
-    return sorted(result, key=lambda s: -s.impact)
+
+    return sorted(result, key=lambda suggestion: -suggestion.impact)
